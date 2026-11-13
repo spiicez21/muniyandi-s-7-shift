@@ -166,6 +166,7 @@ func set_paused(p: bool) -> void:
 func _relayout() -> void:
 	for i: int in queue.size():
 		queue[i].at_front = i == 0
+		queue[i].refresh_bubble()
 		queue[i].hop_to(FRONT + STEP * i)
 	queue_changed.emit()
 

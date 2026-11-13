@@ -49,7 +49,9 @@ func hit_stop(time: float = 0.05) -> void:
 func pop_in(node: Node, duration: float = 0.35) -> void:
 	if not is_instance_valid(node):
 		return
-	var target: Variant = node.get("scale")
+	if not node.has_meta("base_scale"):
+		node.set_meta("base_scale", node.get("scale"))
+	var target: Variant = node.get_meta("base_scale")
 	if target == null:
 		return
 	node.set("scale", target * 0.01)

@@ -1,72 +1,109 @@
 class_name Hud
 extends CanvasLayer
-## Money top-left, hearts top-right, combo centre-top, timer ring, mutator status.
+## Container-based HUD (no absolute positions): money panel top-left, day/status
+## panel top-centre, hearts + timer top-right; pour meter, station bar and hint at
+## the bottom. The middle of the screen stays clear for the stall and the queue.
+
+const MARGIN: int = 16
 
 var meter: PourMeter
+var stations: StationBar
 var _money: Label
-var _debt: Label
-var _hearts: Label
-var _combo: Label
-var _status: Label
-var _help: Label
-var _ring: TimerRing
+var _sub: Label
 var _day: Label
+var _status: Label
+var _combo: Label
+var _hearts: Label
+var _ring: TimerRing
 
 
 func _init() -> void:
+	layer = 1
 	var root: Control = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UiKit.theme()
 	add_child(root)
-	_money = _corner(root, Vector2(20, 16), MeshKit.MUSTARD, 34)
-	_debt = _corner(root, Vector2(20, 82), MeshKit.CREAM, 20)
-	_hearts = _corner(root, Vector2(0, 16), MeshKit.CREAM, 34)
-	_hearts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_hearts.position = Vector2(-220, 16)
-	_combo = UiKit.label(root, "", 40, MeshKit.CHILLI)
-	_combo.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_combo.position = Vector2(-150, 14)
-	_combo.custom_minimum_size = Vector2(300, 0)
-	_day = UiKit.label(root, "", 22, MeshKit.DARK)
-	_day.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_day.position = Vector2(-250, 66)
-	_day.custom_minimum_size = Vector2(500, 0)
-	_ring = TimerRing.new()
-	_ring.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_ring.position = Vector2(-310, 18)
-	root.add_child(_ring)
-	_status = UiKit.label(root, "", 24, MeshKit.CREAM)
-	_status.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_status.position = Vector2(-450, -150)
-	_status.custom_minimum_size = Vector2(900, 0)
-	_status.add_theme_color_override("font_outline_color", MeshKit.DARK)
-	_status.add_theme_constant_override("outline_size", 10)
-	_help = UiKit.label(root, TextBank.UI.controls, 18, MeshKit.CREAM)
-	_help.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_help.position = Vector2(-500, -36)
-	_help.custom_minimum_size = Vector2(1000, 0)
-	_help.add_theme_color_override("font_outline_color", MeshKit.DARK)
-	_help.add_theme_constant_override("outline_size", 8)
-	meter = PourMeter.new()
-	meter.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	meter.position = Vector2(-PourMeter.BAR_SIZE.x * 0.5, -230)
-	root.add_child(meter)
+	var margin: MarginContainer = MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, MARGIN)
+	root.add_child(margin)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(column)
+	_build_top(column)
+	var spacer: Control = Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(spacer)
+	_build_bottom(column)
 	Juice.coin_target = _money
 	GameState.money_changed.connect(_on_money)
 	GameState.hearts_changed.connect(_on_hearts)
 	GameState.combo_changed.connect(_on_combo)
 
 
-func _corner(parent: Control, pos: Vector2, color: Color, size: int) -> Label:
-	var l: Label = Label.new()
-	l.position = pos
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", MeshKit.DARK)
-	l.add_theme_constant_override("outline_size", 12)
-	parent.add_child(l)
-	return l
+func _build_top(column: VBoxContainer) -> void:
+	var top: HBoxContainer = HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(top)
+	var left: VBoxContainer = _panel(top)
+	_money = UiKit.hud_label(left, "", 34, MeshKit.MUSTARD)
+	_sub = UiKit.hud_label(left, "", 16, MeshKit.CREAM)
+	_expand(top)
+	var mid: VBoxContainer = _panel(top)
+	_day = UiKit.hud_label(mid, "", 18, MeshKit.CREAM)
+	_status = UiKit.hud_label(mid, "", 18, Color("#FFE3A3"))
+	_combo = UiKit.hud_label(mid, "", 26, Color("#FF8A6A"))
+	_expand(top)
+	var right: VBoxContainer = _panel(top)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	right.add_child(row)
+	_hearts = UiKit.hud_label(row, "", 28, Color("#FF6B5A"))
+	_ring = TimerRing.new()
+	row.add_child(_ring)
+
+
+func _build_bottom(column: VBoxContainer) -> void:
+	var center: CenterContainer = CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(center)
+	meter = PourMeter.new()
+	center.add_child(meter)
+	var bar_row: CenterContainer = CenterContainer.new()
+	bar_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(bar_row)
+	stations = StationBar.new()
+	bar_row.add_child(stations)
+	var hint: Label = UiKit.hud_label(column, TextBank.UI.controls, 14, Color(1, 1, 1, 0.75))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _panel(parent: Control) -> VBoxContainer:
+	var p: PanelContainer = PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiKit.hud_box())
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	var v: VBoxContainer = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	p.add_child(v)
+	return v
+
+
+func _expand(parent: Control) -> void:
+	var c: Control = Control.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(c)
+
+
+func bind(anna: Anna, counter: Counter) -> void:
+	anna.moved.connect(stations.set_station)
+	counter.tray_changed.connect(stations.set_tray)
+	stations.set_station(anna.station)
 
 
 func setup_day(days: DayManager) -> void:
@@ -82,6 +119,7 @@ func setup_day(days: DayManager) -> void:
 		_day.text = "Day %d: %s   Target Rs %d" % [GameState.day, " + ".join(titles), days.stats.target]
 
 
+## Timer and mutator readouts tick every frame by nature; everything else is signal-driven.
 func update_status(days: DayManager) -> void:
 	var lines: PackedStringArray = []
 	for m: ShiftMutator in days.mutators:
@@ -91,7 +129,7 @@ func update_status(days: DayManager) -> void:
 	_status.text = "\n".join(lines)
 	_ring.ratio = days.time_left() / days.duration
 	_ring.seconds = ceili(days.time_left())
-	_debt.text = "Today Rs %d   Debt left Rs %d" % [days.stats.earned, GameState.debt_left()]
+	_sub.text = "Today Rs %d   Debt Rs %d" % [days.stats.earned, GameState.debt_left()]
 
 
 func _on_money(v: int) -> void:
@@ -105,7 +143,8 @@ func _on_hearts(v: int) -> void:
 
 
 func _on_combo(v: int) -> void:
-	_combo.text = "Combo x%d  (%.2fx)" % [v, Balance.combo_mult(v)] if v > 0 else ""
+	_combo.visible = v > 0
+	_combo.text = "Combo x%d  (%.2fx)" % [v, Balance.combo_mult(v)]
 	_combo.pivot_offset = _combo.size * 0.5
 	if v > 0:
 		Juice.pop_in(_combo, 0.2)

@@ -3,6 +3,7 @@ extends Node
 ## Serve flow: sugar/snack taps, pour, resolve the cup against the front customer.
 
 signal serve_resolved(zone: String)
+signal tray_changed(sugar: int, snack: bool)
 
 var anna: Anna
 var meter: PourMeter
@@ -40,10 +41,12 @@ func _on_tap(station: int) -> void:
 			sugar = (sugar % Balance.MAX_SUGAR) + 1
 			service.say("%s x%d" % [TextBank.UI.sugar, sugar], MeshKit.CREAM.darkened(0.4))
 			Audio.play_sfx("tick", 1.0 + sugar * 0.15)
+			tray_changed.emit(sugar, snack)
 		Anna.SNACK:
 			snack = not snack
 			service.say(TextBank.UI.snack + (" +" if snack else " -"), MeshKit.MUSTARD.darkened(0.3))
 			Audio.play_sfx("pop")
+			tray_changed.emit(sugar, snack)
 
 
 func _on_pour_started() -> void:
@@ -103,6 +106,7 @@ func resolve(raw_q: float, forced: bool = false) -> void:
 		c.receive_serve(q)
 	sugar = 0
 	snack = false
+	tray_changed.emit(sugar, snack)
 	for m: ShiftMutator in days.mutators:
 		m.on_serve_done()
 	serve_resolved.emit(zone)

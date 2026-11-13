@@ -38,6 +38,32 @@ static func box(color: Color, pad: int = 18) -> StyleBoxFlat:
 	return s
 
 
+## Translucent dark HUD panel that keeps text readable over the 3D scene.
+static func hud_box(color: Color = Color(0.23, 0.16, 0.12, 0.78)) -> StyleBoxFlat:
+	var s: StyleBoxFlat = StyleBoxFlat.new()
+	s.bg_color = color
+	s.border_color = Color(1, 0.95, 0.86, 0.35)
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(14)
+	s.content_margin_left = 14
+	s.content_margin_right = 14
+	s.content_margin_top = 6
+	s.content_margin_bottom = 6
+	return s
+
+
+static func hud_label(parent: Control, text: String, size: int, color: Color) -> Label:
+	var l: Label = Label.new()
+	l.text = text
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.05))
+	l.add_theme_constant_override("outline_size", 6)
+	parent.add_child(l)
+	return l
+
+
 ## Full-screen background + centered column. Returns the VBox to fill.
 static func screen(parent: Control, bg: Color = MeshKit.TEAL) -> VBoxContainer:
 	parent.theme = theme()
