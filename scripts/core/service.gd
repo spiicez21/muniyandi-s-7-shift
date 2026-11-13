@@ -1,0 +1,291 @@
+class_name Service
+extends Node3D
+## Main gameplay scene. Builds the world, wires signals and exposes a small
+## API that mutators use (say, set_sky, slide_cart, fine, ...).
+
+const CAMERA_POS: Vector3 = Vector3(0, 6.2, 8.6)
+const CAMERA_LOOK: Vector3 = Vector3(0, 0.8, 0.6)
+const CART_HIDE_X: float = -6.5
+
+var anna: Anna
+var spawner: CustomerSpawner
+var days: DayManager
+var counter: Counter
+var hud: Hud
+var camera: Camera3D
+var _env: Environment
+var _cart: Node3D
+var _ending: bool = false
+
+
+func _ready() -> void:
+	_build_world()
+	days = DayManager.new()
+	days.name = "DayManager"
+	add_child(days)
+	days.setup(GameState.day)
+	spawner = CustomerSpawner.new()
+	spawner.name = "CustomerSpawner"
+	add_child(spawner)
+	anna = Anna.new()
+	anna.name = "Anna"
+	anna.position = Vector3(0, 0, -0.9)
+	_cart.add_child(anna)
+	hud = Hud.new()
+	add_child(hud)
+	counter = Counter.new()
+	add_child(counter)
+	counter.wire(self, anna, hud.meter, spawner, days)
+	add_child(PauseMenu.new())
+	if OS.is_debug_build():
+		add_child(DebugPanel.new())
+	spawner.customer_spawned.connect(_on_customer_spawned)
+	days.day_finished.connect(_on_day_finished)
+	GameState.run_lost.connect(_on_run_lost)
+	GameState.combo_changed.connect(_on_combo_changed)
+	GameState.reset_for_day()
+	days.begin(self)
+	spawner.start(GameState.day + GameState.endless_wave, days.mutators)
+	hud.setup_day(days)
+	Audio.start_music()
+
+
+func _build_world() -> void:
+	_env = Environment.new()
+	_env.background_mode = Environment.BG_COLOR
+	_env.background_color = Color("#BFE3F2")
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.ambient_light_color = Color(0.85, 0.78, 0.72)
+	_env.ambient_light_energy = 0.35
+	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var we: WorldEnvironment = WorldEnvironment.new()
+	we.environment = _env
+	add_child(we)
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	# Warm, low sun for long diorama shadows.
+	sun.rotation_degrees = Vector3(-42, -40, 0)
+	sun.light_color = Color(1.0, 0.88, 0.72)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 30.0
+	sun.light_energy = 1.0
+	add_child(sun)
+	camera = Camera3D.new()
+	camera.fov = 50.0
+	add_child(camera)
+	camera.look_at_from_position(CAMERA_POS, CAMERA_LOOK)
+	Juice.set_camera(camera)
+	var parts: Dictionary = StageBuilder.build(self)
+	_cart = parts.cart
+
+
+func _process(delta: float) -> void:
+	var paused: bool = false
+	for m: ShiftMutator in days.mutators:
+		paused = paused or m.patience_paused()
+	spawner.set_paused(paused)
+	spawner.running = days.running and days.elapsed < days.duration
+	days.tick(delta, spawner.queue.is_empty())
+	hud.update_status(days)
+	if Input.is_action_just_pressed("shift_left"):
+		days.route_shift("left")
+	elif Input.is_action_just_pressed("shift_right"):
+		days.route_shift("right")
+	if Input.is_action_just_pressed("flag_kumar"):
+		_flag_front()
+
+
+func _on_customer_spawned(c: Customer) -> void:
+	c.left_angry.connect(_on_left_angry)
+	if c is FreeloaderKumar:
+		days.stats.kumar_seen += 1
+		var k: FreeloaderKumar = c
+		k.chased.connect(_on_kumar_chased)
+		k.drank_free.connect(_on_kumar_free)
+		k.stole_cup.connect(_on_kumar_stole)
+
+
+## Called by Counter for paying customers.
+func pay_customer(c: Customer, q: float, zone: String, caught_change: bool) -> void:
+	var tip_mult: float = c.order.tip_mult
+	var money_mult: float = 1.0
+	for m: ShiftMutator in days.mutators:
+		tip_mult *= m.tip_mult()
+		money_mult *= m.money_mult()
+	var result: Dictionary = Scoring.calc(c.order.price(), q, GameState.combo, tip_mult)
+	var money: int = roundi(result.money * money_mult)
+	var tip: int = result.tip
+	var pos: Vector3 = c.global_position + Vector3.UP * 2.4
+	match zone:
+		"green":
+			GameState.set_combo(GameState.combo + 1)
+			Juice.float_text(pos, TextBank.pick(TextBank.GREEN), MeshKit.GREEN_OK.darkened(0.2))
+			Juice.feedback(pos, "medium")
+			if q >= 0.97:
+				Juice.hit_stop(Balance.HIT_STOP)
+			if GameState.combo == Balance.STREAK_BONUS_COMBO:
+				money += Balance.STREAK_BONUS
+		"yellow":
+			Juice.float_text(pos, TextBank.pick(TextBank.YELLOW), MeshKit.MUSTARD.darkened(0.2))
+		"red":
+			GameState.set_combo(0)
+			Juice.float_text(pos, TextBank.pick(TextBank.RED), MeshKit.CHILLI)
+			Audio.play_sfx("buzzer")
+			_heart_loss()
+	if caught_change and zone != "red":
+		money += Balance.SHAPE_BONUS
+		Juice.float_text(pos + Vector3.UP * 0.5, TextBank.SHAPE.caught, MeshKit.TEAL)
+	if c.type == "velu" and zone == "green":
+		for m: ShiftMutator in days.mutators:
+			if m is ShapeShift:
+				(m as ShapeShift).velu_ok = true
+	days.record_serve(zone, money, tip)
+	if money + tip > 0:
+		GameState.add_money(money + tip)
+		Juice.coin_fly(c.global_position + Vector3.UP, clampi((money + tip) / 10, 1, 6))
+		Audio.play_sfx("coin")
+		Juice.float_text(pos + Vector3(0.9, -0.4, 0), "+Rs %d" % (money + tip), MeshKit.MUSTARD.darkened(0.25), 44)
+
+
+func _heart_loss() -> void:
+	for m: ShiftMutator in days.mutators:
+		if m.intercept_heart_loss():
+			return
+	GameState.lose_heart()
+	Juice.shake_camera(Balance.SHAKE_MILESTONE)
+
+
+func _on_left_angry(c: Customer) -> void:
+	spawner.remove(c)
+	if c.is_kumar():
+		return
+	GameState.set_combo(0)
+	_heart_loss()
+	Audio.play_sfx("buzzer", 0.8)
+
+
+func _on_kumar_chased(_k: FreeloaderKumar) -> void:
+	GameState.kumar_chased += 1
+	days.stats.kumar_caught += 1
+	spawner.chase_cooldown()
+	Audio.play_sfx("horn")
+
+
+func _on_kumar_free(_k: FreeloaderKumar) -> void:
+	GameState.free_teas_given += 1
+	days.stats.free_today += 1
+
+
+func _on_kumar_stole(k: FreeloaderKumar) -> void:
+	spawner.remove(k)
+	GameState.set_combo(0)
+	Audio.play_sfx("buzzer", 1.3)
+
+
+func _flag_front() -> void:
+	var c: Customer = spawner.front()
+	if c == null:
+		return
+	if c is FreeloaderKumar:
+		say(TextBank.KUMAR_FLAGGED, MeshKit.TEAL)
+		spawner.remove(c)
+		(c as FreeloaderKumar).chase_off()
+	else:
+		GameState.set_combo(0)
+		Juice.float_text(c.global_position + Vector3.UP * 2.6, TextBank.FLAG_WRONG, MeshKit.CHILLI)
+
+
+func _on_combo_changed(combo: int) -> void:
+	Audio.set_combo_layers(combo)
+	if TextBank.COMBO.has(combo):
+		say(TextBank.COMBO[combo], MeshKit.MUSTARD)
+		Audio.play_sfx("combo")
+		Juice.feedback(anna.global_position + Vector3.UP * 2.0, "large")
+
+
+func _on_day_finished(stats: Dictionary) -> void:
+	if _ending:
+		return
+	_ending = true
+	GameState.last_stats = stats
+	spawner.clear_all()
+	Audio.play_sfx("whistle")
+	await get_tree().create_timer(1.2).timeout
+	if GameState.endless_mode:
+		GameState.endless_wave += 1
+		get_tree().change_scene_to_file("res://scenes/service.tscn")
+	else:
+		GameState.stars_by_day.append(stats.stars)
+		get_tree().change_scene_to_file("res://scenes/day_end.tscn")
+
+
+func _on_run_lost(_reason: String) -> void:
+	if _ending:
+		return
+	_ending = true
+	days.running = false
+	spawner.clear_all()
+	Audio.play_sfx("buzzer", 0.6)
+	await get_tree().create_timer(1.2).timeout
+	get_tree().change_scene_to_file("res://scenes/game_over.tscn")
+
+
+# --- Mutator API -----------------------------------------------------------
+
+func say(text: String, color: Color = MeshKit.NIGHT) -> void:
+	Juice.float_text(anna.global_position + Vector3.UP * 2.3, text, color, 52)
+
+
+func progress() -> float:
+	return clampf(days.elapsed / days.duration, 0.0, 1.0)
+
+
+func elapsed() -> float:
+	return days.elapsed
+
+
+func front_customer() -> Customer:
+	return spawner.front()
+
+
+func force_red_serve() -> void:
+	counter.force_red()
+
+
+func set_sky(c: Color) -> void:
+	_env.background_color = c
+
+
+func set_wobble(amount: float) -> void:
+	camera.rotation.z = amount
+
+
+func slide_cart(hide: bool) -> void:
+	var tw: Tween = create_tween()
+	tw.tween_property(_cart, "position:x", CART_HIDE_X if hide else 0.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Audio.play_sfx("clunk")
+
+
+func fine(fraction: float) -> void:
+	var amount: int = roundi(days.stats.earned * fraction)
+	days.stats.earned -= amount
+	GameState.add_money(-amount)
+	say("-Rs %d" % amount, MeshKit.CHILLI)
+
+
+func relabel_orders() -> void:
+	for c: Customer in spawner.queue:
+		for m: ShiftMutator in days.mutators:
+			if m.has_method("relabel"):
+				m.relabel(c.order)
+		c.refresh_bubble()
+
+
+func scare_queue() -> void:
+	var c: Customer = spawner.front()
+	if c != null:
+		spawner.remove(c)
+		c.leave(false)
+
+
+func spawn_special(ctype: String) -> void:
+	spawner.spawn(ctype)
