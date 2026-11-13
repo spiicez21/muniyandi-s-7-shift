@@ -27,10 +27,10 @@ License: https://creativecommons.org/publicdomain/zero/1.0/
 
 | File | Pack | Author | Source |
 |---|---|---|---|
-| `assets/models/ped_male.glb`, `ped_female.glb` | Universal Base Characters (Standard) | Quaternius | https://quaternius.itch.io/universal-base-characters |
+| Skeleton used by `assets/models/ped_*.glb` | Universal Base Characters (Standard) | Quaternius | https://quaternius.itch.io/universal-base-characters |
 | Walk / Idle / Talking / Sitting clips in the ped models | Universal Animation Library (Standard) | Quaternius | https://quaternius.itch.io/universal-animation-library |
 
-The base characters were re-dressed in Blender (shirt, veshti/skirt, skin tone, hair colour) and packed with the animation clips.
+The pedestrian meshes are our own low-poly models, rigidly bound to the Quaternius skeleton so the animation clips drive them.
 
 ## Fonts
 

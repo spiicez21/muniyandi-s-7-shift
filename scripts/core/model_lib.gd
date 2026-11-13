@@ -30,7 +30,7 @@ static func person(parent: Node3D, body: Color, size: float = 1.0, alpha: float 
 ## Plays `anim` (Walk_Loop, Idle_Loop, Idle_Talking_Loop, Sitting_Idle_Loop) on loop.
 ## Returns null when the model is missing.
 static func ped(parent: Node3D, female: bool, shirt: Color, lower: Color, anim: String, speed: float = 1.0) -> Node3D:
-	var m: Node3D = _load("ped_female" if female else "ped_male")
+	var m: Node3D = _load("ped_female" if female else ["ped_male", "ped_male2"][randi() % 2])
 	if m == null:
 		return null
 	parent.add_child(m)
