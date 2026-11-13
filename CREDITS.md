@@ -18,3 +18,22 @@
 
 CC0 does not require attribution, but we credit these authors with thanks.
 License: https://creativecommons.org/publicdomain/zero/1.0/
+| `assets/audio/boiling.ogg` | Boiling Water Loops | TinyWorlds | https://opengameart.org/content/boiling-water-loops |
+| `assets/audio/dog_bark.wav` | Dog Barking (mono) | haeldb | https://opengameart.org/content/dog-barking-mono |
+| `assets/audio/horn.wav` | Bicycle Horn | AntumDeluge | https://opengameart.org/content/bicycle-horn |
+| `assets/audio/coin.ogg` | 12 Coin Sound Effects | starninjas | https://opengameart.org/content/12-coin-sound-effects |
+
+## Third-party 3D characters and animation (CC0, itch.io)
+
+| File | Pack | Author | Source |
+|---|---|---|---|
+| `assets/models/ped_male.glb`, `ped_female.glb` | Universal Base Characters (Standard) | Quaternius | https://quaternius.itch.io/universal-base-characters |
+| Walk / Idle / Talking / Sitting clips in the ped models | Universal Animation Library (Standard) | Quaternius | https://quaternius.itch.io/universal-animation-library |
+
+The base characters were re-dressed in Blender (shirt, veshti/skirt, skin tone, hair colour) and packed with the animation clips.
+
+## Fonts
+
+| File | Font | License |
+|---|---|---|
+| `assets/fonts/BalooThambi2.ttf` | Baloo Thambi 2 (Ek Type) | SIL Open Font License 1.1, see `assets/fonts/OFL.txt` |

@@ -123,7 +123,8 @@ const CREDITS: Array[String] = [
 	"Muniyandi's 7 Shifts", "A Game Off 2026 entry (theme: SHIFT)", "",
 	"Built with Godot 4", "Code written with AI assistance (Claude Code)",
 	"Models and textures: made in Blender", "Music and ambience (CC0, OpenGameArt):",
-	"TinyWorlds, Zane Little Music, ignasd, isaiah658, starninjas", "",
+	"TinyWorlds, Zane Little Music, ignasd, isaiah658, starninjas,", "haeldb, AntumDeluge", "",
+	"Pedestrians and animations: Quaternius (CC0, itch.io)", "Font: Baloo Thambi 2 by Ek Type (OFL)", "",
 	"Thanks for playing! Kettle-ku oru salute.",
 ]
 
