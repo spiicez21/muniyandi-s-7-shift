@@ -11,6 +11,12 @@ const WALKER_GAP: Vector2 = Vector2(3.5, 8.0)
 const HORN_CHANCE: float = 0.25
 const STRIDE: float = 0.5  # leg swing (radians)
 const ARM_SWING: float = 0.4
+const WALK_ANIM_SPEED: float = 1.3  # metres per second the Walk_Loop clip is authored at
+## Locals who hang around: [position, facing yaw, anim]. Stools and bus stop from the street model.
+const LOCALS: Array = [
+	[Vector3(-4.4, 0, 1.4), 0.0, "Sitting_Idle_Loop"], [Vector3(4.9, 0, 0.3), -0.4, "Sitting_Idle_Loop"],
+	[Vector3(6.1, 0, -0.9), 1.2, "Idle_Talking_Loop"], [Vector3(7.0, 0, -0.75), -1.9, "Idle_Loop"],
+]
 const PANTS: Array[Color] = [Color("#3B4050"), Color("#6B5A44"), Color("#2E3A55"), Color("#EDE8DA"), Color("#4A4A4A")]
 const SHIRTS: Array[Color] = [
 	Color("#3FA7D6"), Color("#E4472B"), Color("#3E9B5A"), Color("#F2B632"), Color("#E76F8B"), Color("#243B6B"),
@@ -18,6 +24,17 @@ const SHIRTS: Array[Color] = [
 
 var _vehicle_t: float = 1.0
 var _walker_t: float = 0.5
+
+
+func _ready() -> void:
+	for l: Array in LOCALS:
+		var holder: Node3D = Node3D.new()
+		holder.position = l[0]
+		holder.rotation.y = l[1]
+		add_child(holder)
+		var p: Node3D = ModelLib.ped(holder, randf() < 0.4, SHIRTS[randi() % SHIRTS.size()], PANTS[randi() % PANTS.size()], l[2])
+		if p:
+			p.scale = Vector3.ONE * 0.92
 
 
 func _process(delta: float) -> void:
@@ -34,8 +51,8 @@ func _process(delta: float) -> void:
 func _spawn_vehicle() -> void:
 	var lane: int = randi() % ROAD_LANES.size()
 	var dir: float = 1.0 if lane == 0 else -1.0
-	# Only low vehicles: the road sits between camera and queue, so a bus would hide play.
-	var v: Node3D = _make_vehicle([0, 2][randi() % 2])
+	# Only scooters: the road sits between camera and queue, so taller vehicles hide play.
+	var v: Node3D = _make_vehicle(2)
 	v.position = Vector3(-EDGE_X * dir, 0, ROAD_LANES[lane])
 	v.rotation.y = 0.0 if dir > 0 else PI
 	add_child(v)
@@ -88,10 +105,14 @@ func _spawn_walker() -> void:
 	holder.position = Vector3(-EDGE_X * dir, 0, lane)
 	holder.rotation.y = PI * 0.5 * dir
 	add_child(holder)
-	var speed: float = randf_range(1.2, 1.9)
+	var speed: float = randf_range(1.1, 1.5)
 	var shirt: Color = SHIRTS[randi() % SHIRTS.size()]
-	var w: Node3D = ModelLib.walker(holder, shirt, PANTS[randi() % PANTS.size()])
-	if w:
+	var lower: Color = PANTS[randi() % PANTS.size()]
+	var ped: Node3D = ModelLib.ped(holder, randf() < 0.4, shirt, lower, "Walk_Loop", speed / WALK_ANIM_SPEED)
+	var w: Node3D = null if ped else ModelLib.walker(holder, shirt, lower)
+	if ped:
+		ped.scale = Vector3.ONE * randf_range(0.88, 0.97)
+	elif w:
 		w.scale = Vector3.ONE * randf_range(0.92, 1.06)
 		_walk_cycle(w, speed)
 	else:

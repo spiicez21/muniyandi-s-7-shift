@@ -6,11 +6,16 @@ const RATE: int = 22050
 const BPM: float = 120.0
 const LAYER_DB_ON: float = -16.0
 const TRACK_DB: float = -8.0
-const AMBIENCE_DB: Dictionary = {"traffic": -18.0, "birds": -16.0, "crowd": -26.0}
+const AMBIENCE_DB: Dictionary = {"traffic": -18.0, "birds": -16.0, "crowd": -26.0, "boiling": -22.0}
+## Recorded CC0 sounds that replace the synthesized placeholders when present.
+const FILE_SFX: Dictionary = {
+	"coin": "res://assets/audio/coin.ogg", "bark": "res://assets/audio/dog_bark.wav",
+	"horn": "res://assets/audio/horn.wav",
+}
 const TRACKS: Dictionary = {
 	"day": "res://assets/audio/music_day.mp3", "menu": "res://assets/audio/music_menu.ogg",
 	"traffic": "res://assets/audio/traffic.ogg", "birds": "res://assets/audio/birds.ogg",
-	"crowd": "res://assets/audio/crowd.ogg",
+	"crowd": "res://assets/audio/crowd.ogg", "boiling": "res://assets/audio/boiling.ogg",
 }
 const LAYER_DB_OFF: float = -60.0
 const SFX_POOL: int = 8
@@ -46,6 +51,9 @@ func _ready() -> void:
 	for key: String in SFX.keys():
 		var s: Array = SFX[key]
 		_streams[key] = _tone(s[0], s[1], s[2], s[3])
+	for key: String in FILE_SFX:
+		if ResourceLoader.exists(FILE_SFX[key]):
+			_streams[key] = load(FILE_SFX[key])
 	for i: int in SFX_POOL:
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
 		add_child(p)

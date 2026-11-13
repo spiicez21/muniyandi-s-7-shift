@@ -79,6 +79,7 @@ func _build_world() -> void:
 	Juice.set_camera(camera)
 	var parts: Dictionary = StageBuilder.build(self)
 	_cart = parts.cart
+	SignBoard.build_all(self, _cart)
 	add_child(AmbientLife.new())
 	var fx: WorldFx = WorldFx.new()
 	fx.setup(_cart)

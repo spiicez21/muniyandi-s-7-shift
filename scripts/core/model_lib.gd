@@ -26,6 +26,25 @@ static func person(parent: Node3D, body: Color, size: float = 1.0, alpha: float 
 	return root
 
 
+## Rigged, animated pedestrian (Quaternius CC0 base + animation library, dressed in Blender).
+## Plays `anim` (Walk_Loop, Idle_Loop, Idle_Talking_Loop, Sitting_Idle_Loop) on loop.
+## Returns null when the model is missing.
+static func ped(parent: Node3D, female: bool, shirt: Color, lower: Color, anim: String, speed: float = 1.0) -> Node3D:
+	var m: Node3D = _load("ped_female" if female else "ped_male")
+	if m == null:
+		return null
+	parent.add_child(m)
+	SurfaceFx.character(m, shirt, 1.0, lower)
+	var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
+	anim = anim.trim_suffix("_Loop")  # Godot strips "_Loop" on import and marks the clip looping
+	if ap and ap.has_animation(anim):
+		ap.get_animation(anim).loop_mode = Animation.LOOP_LINEAR
+		ap.play(anim)
+		ap.speed_scale = speed
+		ap.seek(randf() * ap.current_animation_length, true)
+	return m
+
+
 ## Human-proportioned pedestrian with separate Torso/LegL/LegR/ArmL/ArmR nodes
 ## (pivoted at hips/shoulders). Returns null when the model is missing.
 static func walker(parent: Node3D, shirt: Color, pants: Color) -> Node3D:

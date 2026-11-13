@@ -8,6 +8,7 @@ static func theme() -> Theme:
 	if _theme:
 		return _theme
 	var t: Theme = Theme.new()
+	t.default_font = preload("res://assets/fonts/BalooThambi2.ttf")
 	t.default_font_size = 26
 	t.set_stylebox("panel", "PanelContainer", box(MeshKit.CREAM))
 	t.set_stylebox("normal", "Button", box(MeshKit.TEAL, 12))

@@ -15,6 +15,7 @@ const CROW_SPOTS: Array[Vector3] = [Vector3(-3.9, 0, -2.45), Vector3(5.6, 0, -2.
 var cart: Node3D
 var _bulb: OmniLight3D
 var _bird_t: float = 3.0
+var _bark_t: float = 12.0
 
 
 func setup(p_cart: Node3D) -> void:
@@ -34,6 +35,10 @@ func _process(delta: float) -> void:
 	if _bulb:
 		_bulb.light_energy = 1.2 + sin(Time.get_ticks_msec() * 0.03) * 0.05 + (randf() * 0.4 if randf() < 0.01 else 0.0)
 	_bird_t -= delta
+	_bark_t -= delta
+	if _bark_t <= 0.0:
+		_bark_t = randf_range(18.0, 35.0)
+		Audio.play_sfx("bark", randf_range(0.9, 1.1))
 	if _bird_t <= 0.0:
 		_bird_t = randf_range(BIRD_GAP.x, BIRD_GAP.y)
 		_birds()
