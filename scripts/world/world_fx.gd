@@ -1,0 +1,153 @@
+class_name WorldFx
+extends Node3D
+## Small living details: urn steam, falling banyan leaves, a flickering bulb,
+## the street dog, hopping crows and birds crossing the sky.
+
+const TREE_POS: Vector3 = Vector3(-6.6, 4.2, -1.9)
+const BULB_POS: Vector3 = Vector3(-1.6, 2.2, 0.6)
+const URN_TOP: Vector3 = Vector3(0, 2.2, -0.05)
+const BIRD_GAP: Vector2 = Vector2(8.0, 16.0)
+
+var cart: Node3D
+var _bulb: OmniLight3D
+var _bird_t: float = 3.0
+
+
+func setup(p_cart: Node3D) -> void:
+	cart = p_cart
+
+
+func _ready() -> void:
+	_steam()
+	_leaves()
+	_bulb_light()
+	_dog()
+	for i: int in 3:
+		_crow(Vector3(randf_range(-5.0, 5.0), 0.0, randf_range(-1.8, -1.3) if i < 2 else 3.0))
+
+
+func _process(delta: float) -> void:
+	if _bulb:
+		_bulb.light_energy = 1.2 + sin(Time.get_ticks_msec() * 0.03) * 0.05 + (randf() * 0.4 if randf() < 0.01 else 0.0)
+	_bird_t -= delta
+	if _bird_t <= 0.0:
+		_bird_t = randf_range(BIRD_GAP.x, BIRD_GAP.y)
+		_birds()
+
+
+func _particles(at: Vector3, color: Color, size: float) -> CPUParticles3D:
+	var p: CPUParticles3D = CPUParticles3D.new()
+	var mesh: SphereMesh = MeshKit.sphere(size)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = color
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	mesh.material = m
+	p.mesh = mesh
+	p.position = at
+	return p
+
+
+func _steam() -> void:
+	var p: CPUParticles3D = _particles(URN_TOP, Color(1, 1, 1, 0.5), 0.08)
+	p.amount = 14
+	p.lifetime = 2.2
+	p.direction = Vector3.UP
+	p.spread = 12.0
+	p.initial_velocity_min = 0.35
+	p.initial_velocity_max = 0.6
+	p.gravity = Vector3(0.12, 0.15, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.6
+	var ramp: Gradient = Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 0.55))
+	ramp.set_color(1, Color(1, 1, 1, 0.0))
+	p.color_ramp = ramp
+	var curve: Curve = Curve.new()
+	curve.add_point(Vector2(0, 0.4))
+	curve.add_point(Vector2(1, 1.6))
+	p.scale_amount_curve = curve
+	(cart if cart else self).add_child(p)
+
+
+func _leaves() -> void:
+	var p: CPUParticles3D = _particles(TREE_POS, Color("#6E9E3E"), 0.06)
+	p.mesh = MeshKit.box(Vector3(0.12, 0.02, 0.07))
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = Color("#7FA34A")
+	p.mesh.surface_set_material(0, m)
+	p.amount = 10
+	p.lifetime = 6.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(2.2, 0.4, 1.6)
+	p.gravity = Vector3(0.25, -0.5, 0.1)
+	p.angular_velocity_min = -180.0
+	p.angular_velocity_max = 180.0
+	p.particle_flag_rotate_y = true
+	add_child(p)
+
+
+func _bulb_light() -> void:
+	_bulb = OmniLight3D.new()
+	_bulb.light_color = Color("#FFD27A")
+	_bulb.omni_range = 4.0
+	_bulb.light_energy = 1.2
+	_bulb.position = BULB_POS
+	(cart if cart else self).add_child(_bulb)
+
+
+## The street dog wanders between the tree and the bus stop, pausing to sit.
+func _dog() -> void:
+	var dog: Node3D = Node3D.new()
+	MeshKit.add(dog, MeshKit.capsule(0.18, 0.7), Color("#C68642"), Vector3(0, 0.32, 0), Vector3(0, 0, 90))
+	MeshKit.add(dog, MeshKit.sphere(0.16), Color("#C68642"), Vector3(0.38, 0.5, 0))
+	MeshKit.add(dog, MeshKit.sphere(0.07), Color("#3B2A20"), Vector3(0.53, 0.48, 0))
+	for z: float in [-0.08, 0.08]:
+		MeshKit.add(dog, MeshKit.box(Vector3(0.06, 0.14, 0.05)), Color("#7A4A2A"), Vector3(0.36, 0.66, z), Vector3(0, 0, -20))
+		MeshKit.add(dog, MeshKit.capsule(0.04, 0.25), Color("#B5773A"), Vector3(0.2, 0.12, z))
+		MeshKit.add(dog, MeshKit.capsule(0.04, 0.25), Color("#B5773A"), Vector3(-0.2, 0.12, z))
+	var tail: MeshInstance3D = MeshKit.add(dog, MeshKit.capsule(0.03, 0.3), Color("#B5773A"), Vector3(-0.42, 0.48, 0), Vector3(0, 0, 40))
+	var wag: Tween = tail.create_tween().set_loops()
+	wag.tween_property(tail, "rotation:x", 0.5, 0.15)
+	wag.tween_property(tail, "rotation:x", -0.5, 0.15)
+	dog.position = Vector3(-4.5, 0, -1.6)
+	add_child(dog)
+	var walk: Tween = dog.create_tween().set_loops()
+	for spot: Vector3 in [Vector3(-4.5, 0, -1.6), Vector3(-8.0, 0, 2.6), Vector3(4.5, 0, -1.4), Vector3(8.5, 0, 2.8)]:
+		walk.tween_callback(func() -> void: dog.look_at(spot + Vector3(0.001, 0, 0.001), Vector3.UP); dog.rotate_y(PI * 0.5))
+		walk.tween_property(dog, "position", spot, 4.0).set_trans(Tween.TRANS_SINE)
+		walk.tween_interval(randf_range(2.0, 5.0))
+	Juice.pop_in(dog)
+
+
+func _crow(at: Vector3) -> void:
+	var crow: Node3D = Node3D.new()
+	MeshKit.add(crow, MeshKit.sphere(0.12), Color("#1E1E22"), Vector3(0, 0.14, 0))
+	MeshKit.add(crow, MeshKit.sphere(0.08), Color("#2E2E34"), Vector3(0.1, 0.27, 0))
+	MeshKit.add(crow, MeshKit.cylinder(0.0, 0.03, 0.1), Color("#4A4A50"), Vector3(0.2, 0.27, 0), Vector3(0, 0, -90))
+	crow.position = at
+	add_child(crow)
+	var hop: Tween = crow.create_tween().set_loops()
+	hop.tween_interval(randf_range(1.0, 3.0))
+	hop.tween_property(crow, "position:y", at.y + 0.18, 0.1).set_ease(Tween.EASE_OUT)
+	hop.tween_property(crow, "position:y", at.y, 0.1).set_ease(Tween.EASE_IN)
+	hop.tween_callback(func() -> void: crow.rotate_y(randf_range(-1.5, 1.5)))
+
+
+func _birds() -> void:
+	var flock: Node3D = Node3D.new()
+	for i: int in randi_range(3, 5):
+		var b: Node3D = Node3D.new()
+		for s: float in [-1.0, 1.0]:
+			var wing: MeshInstance3D = MeshKit.add(b, MeshKit.box(Vector3(0.05, 0.02, 0.3)), Color("#2A2A2E"), Vector3(0, 0, 0.15 * s))
+			var flap: Tween = wing.create_tween().set_loops()
+			flap.tween_property(wing, "rotation:x", 0.6 * s, 0.18)
+			flap.tween_property(wing, "rotation:x", -0.3 * s, 0.18)
+		b.position = Vector3(-i * 0.6, i * 0.15, (i % 2) * 0.5)
+		flock.add_child(b)
+	flock.position = Vector3(-20, randf_range(7.0, 9.0), randf_range(-6.0, -2.0))
+	add_child(flock)
+	var tw: Tween = flock.create_tween()
+	tw.tween_property(flock, "position:x", 22.0, 9.0)
+	tw.tween_callback(flock.queue_free)

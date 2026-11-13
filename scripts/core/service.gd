@@ -36,6 +36,7 @@ func _ready() -> void:
 	counter = Counter.new()
 	add_child(counter)
 	counter.wire(self, anna, hud.meter, spawner, days)
+	hud.bind(anna, counter)
 	add_child(PauseMenu.new())
 	if OS.is_debug_build():
 		add_child(DebugPanel.new())
@@ -76,6 +77,25 @@ func _build_world() -> void:
 	Juice.set_camera(camera)
 	var parts: Dictionary = StageBuilder.build(self)
 	_cart = parts.cart
+	add_child(AmbientLife.new())
+	var fx: WorldFx = WorldFx.new()
+	fx.setup(_cart)
+	add_child(fx)
+	_add_color_grade()
+
+
+## Full-screen grade between the 3D view and the HUD (HUD uses layer 1+).
+func _add_color_grade() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 0
+	var rect: ColorRect = ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = preload("res://shaders/color_grade.gdshader")
+	rect.material = m
+	layer.add_child(rect)
+	add_child(layer)
 
 
 func _process(delta: float) -> void:
@@ -232,7 +252,7 @@ func _on_run_lost(_reason: String) -> void:
 # --- Mutator API -----------------------------------------------------------
 
 func say(text: String, color: Color = MeshKit.NIGHT) -> void:
-	Juice.float_text(anna.global_position + Vector3.UP * 2.3, text, color, 52)
+	Juice.float_text(anna.global_position + Vector3.UP * 2.0, text, color, 40)
 
 
 func progress() -> float:
