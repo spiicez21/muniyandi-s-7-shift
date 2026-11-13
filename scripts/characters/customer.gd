@@ -37,9 +37,9 @@ func setup(ctype: String, o: Order, patience_seconds: float) -> void:
 
 func _ready() -> void:
 	_build_body()
-	_bubble = MeshKit.label(self, "", Vector3(0, 2.45, 0), 40)
-	_bar_bg = MeshKit.add(self, MeshKit.box(Vector3(1.0, 0.1, 0.02)), MeshKit.DARK, Vector3(0, 2.0, 0))
-	_bar = MeshKit.add(self, MeshKit.box(Vector3(0.96, 0.07, 0.03)), MeshKit.GREEN_OK, Vector3(0, 2.0, 0.01))
+	_bubble = MeshKit.label(self, "", Vector3(0, 2.3, 0), 30)
+	_bar_bg = MeshKit.add(self, MeshKit.box(Vector3(0.8, 0.08, 0.02)), MeshKit.DARK, Vector3(0, 2.05, 0))
+	_bar = MeshKit.add(self, MeshKit.box(Vector3(0.76, 0.05, 0.03)), MeshKit.GREEN_OK, Vector3(0, 2.05, 0.01))
 	refresh_bubble()
 	Juice.pop_in(self)
 	Audio.play_sfx("pop")
@@ -61,7 +61,8 @@ func _build_body() -> void:
 
 func refresh_bubble() -> void:
 	if _bubble:
-		_bubble.text = order.text()
+		_bubble.text = order.text(at_front)
+		_bubble.font_size = 30 if at_front else 22
 		_bubble.modulate = order.color().darkened(0.3)
 
 
@@ -85,7 +86,7 @@ func _process(delta: float) -> void:
 func _update_bar() -> void:
 	var r: float = clampf(patience / patience_max, 0.0, 1.0)
 	_bar.scale.x = maxf(r, 0.01)
-	_bar.position.x = -0.48 * (1.0 - r)
+	_bar.position.x = -0.38 * (1.0 - r)
 	_bar.material_override = MeshKit.mat(MeshKit.GREEN_OK if r > 0.5 else (MeshKit.MUSTARD if r > 0.25 else MeshKit.CHILLI))
 
 

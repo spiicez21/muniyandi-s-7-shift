@@ -4,6 +4,8 @@ extends Control
 
 func _ready() -> void:
 	Audio.stop_music()
+	Audio.stop_ambience()
+	Audio.play_track("menu")
 	var v: VBoxContainer = UiKit.screen(self, MeshKit.TEAL)
 	UiKit.label(v, TextBank.UI.title, 56, MeshKit.CHILLI)
 	UiKit.label(v, TextBank.UI.subtitle, 24)

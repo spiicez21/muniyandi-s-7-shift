@@ -38,15 +38,17 @@ func price() -> int:
 	return p
 
 
-func text() -> String:
-	var d: String = label_override if label_override != "" else drink
-	var t: String = d.capitalize()
+## One compact line. Only the front customer shows the full order (less screen clutter).
+func text(full: bool = true) -> String:
+	var d: String = (label_override if label_override != "" else drink).capitalize()
 	if fill > 0:
-		t += "  [%d kudu]" % fill
-	t += "\n" + "o".repeat(sweetness).replace("o", "* ") + "sugar"
+		d += " %d kudu" % fill
+	if not full:
+		return d
+	var parts: PackedStringArray = [d, "Sugar %d" % sweetness]
 	if snack != "":
-		t += "\n+ " + snack.capitalize()
-	return t
+		parts.append("+" + snack.capitalize())
+	return "  |  ".join(parts)
 
 
 func color() -> Color:

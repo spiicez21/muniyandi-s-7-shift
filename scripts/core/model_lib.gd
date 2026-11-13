@@ -22,8 +22,19 @@ static func person(parent: Node3D, body: Color, size: float = 1.0, alpha: float 
 	root.scale = Vector3.ONE * size
 	parent.add_child(root)
 	root.add_child(m)
-	_recolor(m, body, alpha)
+	SurfaceFx.character(m, body, alpha)
 	return root
+
+
+## Human-proportioned pedestrian with separate Torso/LegL/LegR/ArmL/ArmR nodes
+## (pivoted at hips/shoulders). Returns null when the model is missing.
+static func walker(parent: Node3D, shirt: Color, pants: Color) -> Node3D:
+	var m: Node3D = _load("walker")
+	if m == null:
+		return null
+	parent.add_child(m)
+	SurfaceFx.character(m, shirt, 1.0, pants)
+	return m
 
 
 static func anna(parent: Node3D) -> Node3D:
@@ -38,6 +49,7 @@ static func anna(parent: Node3D) -> Node3D:
 	root.scale = Vector3.ONE * 1.15
 	parent.add_child(root)
 	root.add_child(m)
+	SurfaceFx.character(m, Color.WHITE)
 	return root
 
 
@@ -49,7 +61,6 @@ static func stall(parent: Node3D) -> void:
 		if k:
 			k.position = Vector3(0, 1.1, 0.05)
 			parent.add_child(k)
-		_station_labels(parent)
 		return
 	MeshKit.add(parent, MeshKit.box(Vector3(6.4, 1.0, 1.0)), MeshKit.TEAL, Vector3(0, 0.5, 0.2))
 	MeshKit.add(parent, MeshKit.box(Vector3(6.6, 0.12, 1.2)), MeshKit.CREAM, Vector3(0, 1.06, 0.2))
@@ -77,7 +88,6 @@ static func _stations(parent: Node3D) -> void:
 	MeshKit.add(parent, MeshKit.box(Vector3(1.0, 0.08, 0.6)), MeshKit.BRASS, Vector3(2.2, 1.15, 0.1))
 	for i: int in 4:
 		MeshKit.add(parent, MeshKit.torus(0.05, 0.13), Color("#C77A2C"), Vector3(1.9 + i * 0.2, 1.22, 0.1), Vector3(90, 0, 0))
-	_station_labels(parent)
 
 
 static func _station_labels(parent: Node3D) -> void:
@@ -99,23 +109,3 @@ static func cup(parent: Node3D, tea: Color) -> Node3D:
 	return root
 
 
-static func _recolor(node: Node, body: Color, alpha: float) -> void:
-	if node is MeshInstance3D:
-		var mi: MeshInstance3D = node
-		for s: int in mi.mesh.get_surface_count():
-			var src: Material = mi.mesh.surface_get_material(s)
-			if not src is BaseMaterial3D:
-				continue
-			var is_body: bool = src.resource_name == "Body"
-			if not is_body and alpha >= 1.0:
-				continue
-			# Keep the baked texture; tint the Body fabric and fade ghosts.
-			var m: BaseMaterial3D = src.duplicate()
-			if is_body:
-				m.albedo_color = body
-			if alpha < 1.0:
-				m.albedo_color.a = alpha
-				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			mi.set_surface_override_material(s, m)
-	for child: Node in node.get_children():
-		_recolor(child, body, alpha)

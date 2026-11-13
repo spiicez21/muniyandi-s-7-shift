@@ -4,7 +4,14 @@ extends Node
 
 const RATE: int = 22050
 const BPM: float = 120.0
-const LAYER_DB_ON: float = -10.0
+const LAYER_DB_ON: float = -16.0
+const TRACK_DB: float = -8.0
+const AMBIENCE_DB: Dictionary = {"traffic": -18.0, "birds": -16.0, "crowd": -26.0}
+const TRACKS: Dictionary = {
+	"day": "res://assets/audio/music_day.mp3", "menu": "res://assets/audio/music_menu.ogg",
+	"traffic": "res://assets/audio/traffic.ogg", "birds": "res://assets/audio/birds.ogg",
+	"crowd": "res://assets/audio/crowd.ogg",
+}
 const LAYER_DB_OFF: float = -60.0
 const SFX_POOL: int = 8
 
@@ -29,6 +36,9 @@ var _players: Array[AudioStreamPlayer] = []
 var _next: int = 0
 var _layers: Array[AudioStreamPlayer] = []
 var _music_on: bool = false
+var _track: AudioStreamPlayer
+var _track_name: String = ""
+var _ambience: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
@@ -82,7 +92,7 @@ func stop_music() -> void:
 
 ## Base always on; +percussion at combo 3, +melody at 5, +full at 10.
 func set_combo_layers(combo: int) -> void:
-	var on: Array[bool] = [true, combo >= Balance.COMBO_MILESTONES[0], combo >= Balance.COMBO_MILESTONES[1], combo >= Balance.COMBO_MILESTONES[2]]
+	var on: Array[bool] = [combo >= Balance.COMBO_MILESTONES[0], combo >= Balance.COMBO_MILESTONES[0], combo >= Balance.COMBO_MILESTONES[1], combo >= Balance.COMBO_MILESTONES[2]]
 	for i: int in _layers.size():
 		var target: float = LAYER_DB_ON if on[i] else LAYER_DB_OFF
 		var tw: Tween = create_tween()
@@ -147,3 +157,59 @@ func _music_layer(layer: int) -> AudioStreamWAV:
 				v = (sin(TAU * 220.0 * t) + sin(TAU * 277.2 * t) + sin(TAU * 329.6 * t)) * 0.07
 		out[i] = v
 	return _make_wav(out, true)
+
+
+# --- CC0 music and ambience (see CREDITS.md) ---------------------------------
+
+func _looping(path: String) -> AudioStream:
+	if not ResourceLoader.exists(path):
+		return null
+	var s: AudioStream = load(path)
+	if s is AudioStreamOggVorbis:
+		(s as AudioStreamOggVorbis).loop = true
+	elif s is AudioStreamMP3:
+		(s as AudioStreamMP3).loop = true
+	return s
+
+
+## "day" during service, "menu" on menus. Crossfades if a different track plays.
+func play_track(track: String) -> void:
+	if track == _track_name and _track and _track.playing:
+		return
+	if _track:
+		var old: AudioStreamPlayer = _track
+		var tw: Tween = create_tween()
+		tw.tween_property(old, "volume_db", LAYER_DB_OFF, 0.8)
+		tw.tween_callback(old.queue_free)
+	var stream: AudioStream = _looping(TRACKS.get(track, ""))
+	_track_name = track
+	if stream == null:
+		_track = null
+		return
+	_track = AudioStreamPlayer.new()
+	_track.stream = stream
+	_track.volume_db = LAYER_DB_OFF
+	add_child(_track)
+	_track.play()
+	create_tween().tween_property(_track, "volume_db", TRACK_DB, 1.0)
+
+
+func start_ambience() -> void:
+	if not _ambience.is_empty():
+		return
+	for key: String in AMBIENCE_DB:
+		var stream: AudioStream = _looping(TRACKS[key])
+		if stream == null:
+			continue
+		var p: AudioStreamPlayer = AudioStreamPlayer.new()
+		p.stream = stream
+		p.volume_db = AMBIENCE_DB[key]
+		add_child(p)
+		p.play(randf() * 5.0)
+		_ambience.append(p)
+
+
+func stop_ambience() -> void:
+	for p: AudioStreamPlayer in _ambience:
+		p.queue_free()
+	_ambience.clear()

@@ -16,7 +16,7 @@ var _active: bool = false
 func _ready() -> void:
 	custom_minimum_size = BAR_SIZE + Vector2(0, 20)
 	size = custom_minimum_size
-	visible = false
+	modulate.a = 0.0
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -26,7 +26,7 @@ func start(marker_speed: float, green_w: float) -> void:
 	_pos = 0.0
 	_dir = 1.0
 	_active = true
-	visible = true
+	modulate.a = 1.0
 	Juice.pop_in(self, 0.2)
 
 
@@ -36,7 +36,7 @@ func is_active() -> bool:
 
 func cancel() -> void:
 	_active = false
-	visible = false
+	modulate.a = 0.0
 
 
 func release() -> float:
@@ -46,7 +46,7 @@ func release() -> float:
 	var q: float = quality_at(_pos)
 	var tw: Tween = create_tween()
 	tw.tween_interval(0.25)
-	tw.tween_callback(func() -> void: visible = false)
+	tw.tween_property(self, "modulate:a", 0.0, 0.2)
 	poured.emit(q)
 	return q
 

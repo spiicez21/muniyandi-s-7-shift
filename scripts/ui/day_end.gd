@@ -4,6 +4,7 @@ extends Control
 
 func _ready() -> void:
 	Audio.stop_music()
+	Audio.stop_ambience()
 	var s: Dictionary = GameState.last_stats
 	var v: VBoxContainer = UiKit.screen(self, MeshKit.NIGHT)
 	UiKit.label(v, "Day %d done" % GameState.day, 44, MeshKit.CHILLI)

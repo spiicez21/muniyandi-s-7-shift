@@ -4,6 +4,7 @@ extends Control
 
 func _ready() -> void:
 	Audio.stop_music()
+	Audio.stop_ambience()
 	var v: VBoxContainer = UiKit.screen(self, MeshKit.CHILLI.darkened(0.35))
 	if GameState.endless_mode:
 		var score: int = GameState.endless_total * maxi(1, GameState.peak_combo)

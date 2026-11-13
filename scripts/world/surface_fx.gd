@@ -1,0 +1,54 @@
+class_name SurfaceFx
+## Swaps imported glTF materials for the stylized shaders, matched by Blender material name.
+
+const RIM: Shader = preload("res://shaders/character_rim.gdshader")
+const GHOST: Shader = preload("res://shaders/character_ghost.gdshader")
+const FOLIAGE: Shader = preload("res://shaders/foliage_sway.gdshader")
+const PUDDLE: Shader = preload("res://shaders/puddle.gdshader")
+
+
+## Rim-lit characters. The "Body" fabric takes `body` as its tint; alpha < 1 makes a ghost.
+static func character(node: Node, body: Color, alpha: float = 1.0, pants: Color = Color.WHITE) -> void:
+	_each_surface(node, func(src: BaseMaterial3D) -> Material:
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = GHOST if alpha < 1.0 else RIM
+		m.set_shader_parameter("albedo_tex", src.albedo_texture)
+		var tint: Color = src.albedo_color
+		if src.resource_name == "Body":
+			tint = body
+		elif src.resource_name == "Pants":
+			tint = pants
+		m.set_shader_parameter("tint", tint)
+		if alpha < 1.0:
+			m.set_shader_parameter("alpha", alpha)
+		return m)
+
+
+## Street: swaying banyan leaves and rippling puddles.
+static func street(node: Node) -> void:
+	_each_surface(node, func(src: BaseMaterial3D) -> Material:
+		match src.resource_name:
+			"Leaf", "LeafDark":
+				var m: ShaderMaterial = ShaderMaterial.new()
+				m.shader = FOLIAGE
+				m.set_shader_parameter("albedo_tex", src.albedo_texture)
+				m.set_shader_parameter("tint", src.albedo_color)
+				return m
+			"Puddle":
+				var p: ShaderMaterial = ShaderMaterial.new()
+				p.shader = PUDDLE
+				return p
+		return null)
+
+
+static func _each_surface(node: Node, make: Callable) -> void:
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node
+		for s: int in mi.mesh.get_surface_count():
+			var src: Material = mi.mesh.surface_get_material(s)
+			if src is BaseMaterial3D:
+				var m: Material = make.call(src)
+				if m != null:
+					mi.set_surface_override_material(s, m)
+	for child: Node in node.get_children():
+		_each_surface(child, make)
