@@ -8,12 +8,17 @@ const PUDDLE: Shader = preload("res://shaders/puddle.gdshader")
 
 
 ## Rim-lit characters. The "Body" fabric takes `body` as its tint; alpha < 1 makes a ghost.
-static func character(node: Node, body: Color, alpha: float = 1.0) -> void:
+static func character(node: Node, body: Color, alpha: float = 1.0, pants: Color = Color.WHITE) -> void:
 	_each_surface(node, func(src: BaseMaterial3D) -> Material:
 		var m: ShaderMaterial = ShaderMaterial.new()
 		m.shader = GHOST if alpha < 1.0 else RIM
 		m.set_shader_parameter("albedo_tex", src.albedo_texture)
-		m.set_shader_parameter("tint", body if src.resource_name == "Body" else src.albedo_color)
+		var tint: Color = src.albedo_color
+		if src.resource_name == "Body":
+			tint = body
+		elif src.resource_name == "Pants":
+			tint = pants
+		m.set_shader_parameter("tint", tint)
 		if alpha < 1.0:
 			m.set_shader_parameter("alpha", alpha)
 		return m)

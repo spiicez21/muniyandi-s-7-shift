@@ -26,6 +26,17 @@ static func person(parent: Node3D, body: Color, size: float = 1.0, alpha: float 
 	return root
 
 
+## Human-proportioned pedestrian with separate Torso/LegL/LegR/ArmL/ArmR nodes
+## (pivoted at hips/shoulders). Returns null when the model is missing.
+static func walker(parent: Node3D, shirt: Color, pants: Color) -> Node3D:
+	var m: Node3D = _load("walker")
+	if m == null:
+		return null
+	parent.add_child(m)
+	SurfaceFx.character(m, shirt, 1.0, pants)
+	return m
+
+
 static func anna(parent: Node3D) -> Node3D:
 	var m: Node3D = _load("anna")
 	var root: Node3D

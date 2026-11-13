@@ -7,6 +7,10 @@ const TREE_POS: Vector3 = Vector3(-6.6, 4.2, -1.9)
 const BULB_POS: Vector3 = Vector3(-1.6, 2.2, 0.6)
 const URN_TOP: Vector3 = Vector3(0, 2.2, -0.05)
 const BIRD_GAP: Vector2 = Vector2(8.0, 16.0)
+## Clear ground only: behind the stall (between back wall and shops) and the empty
+## right-hand sidewalk, so the dog never walks through the stall, wall or queue.
+const DOG_PATH: Array[Vector3] = [Vector3(-4.0, 0, -2.5), Vector3(4.6, 0, -2.5), Vector3(9.4, 0, -2.4), Vector3(9.6, 0, 2.6)]
+const CROW_SPOTS: Array[Vector3] = [Vector3(-3.9, 0, -2.45), Vector3(5.6, 0, -2.6), Vector3(-3.2, 0, 3.4)]
 
 var cart: Node3D
 var _bulb: OmniLight3D
@@ -23,7 +27,7 @@ func _ready() -> void:
 	_bulb_light()
 	_dog()
 	for i: int in 3:
-		_crow(Vector3(randf_range(-5.0, 5.0), 0.0, randf_range(-1.8, -1.3) if i < 2 else 3.0))
+		_crow(CROW_SPOTS[i])
 
 
 func _process(delta: float) -> void:
@@ -111,13 +115,21 @@ func _dog() -> void:
 	var wag: Tween = tail.create_tween().set_loops()
 	wag.tween_property(tail, "rotation:x", 0.5, 0.15)
 	wag.tween_property(tail, "rotation:x", -0.5, 0.15)
-	dog.position = Vector3(-4.5, 0, -1.6)
+	dog.position = DOG_PATH[0]
 	add_child(dog)
+	# Walk the path out and back (ping-pong) so every leg stays on clear ground.
+	var route: Array[Vector3] = DOG_PATH.duplicate()
+	for i: int in range(DOG_PATH.size() - 2, -1, -1):
+		route.append(DOG_PATH[i])
 	var walk: Tween = dog.create_tween().set_loops()
-	for spot: Vector3 in [Vector3(-4.5, 0, -1.6), Vector3(-8.0, 0, 2.6), Vector3(4.5, 0, -1.4), Vector3(8.5, 0, 2.8)]:
-		walk.tween_callback(func() -> void: dog.look_at(spot + Vector3(0.001, 0, 0.001), Vector3.UP); dog.rotate_y(PI * 0.5))
-		walk.tween_property(dog, "position", spot, 4.0).set_trans(Tween.TRANS_SINE)
-		walk.tween_interval(randf_range(2.0, 5.0))
+	var prev: Vector3 = DOG_PATH[0]
+	for spot: Vector3 in route.slice(1):
+		var dir: Vector3 = spot - prev
+		var yaw: float = atan2(-dir.z, dir.x)  # the dog model faces +X
+		walk.tween_property(dog, "rotation:y", yaw, 0.25)
+		walk.tween_property(dog, "position", spot, dir.length() / 1.6)
+		walk.tween_interval(randf_range(1.5, 4.0))
+		prev = spot
 	Juice.pop_in(dog)
 
 

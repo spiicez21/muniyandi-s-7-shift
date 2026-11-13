@@ -4,11 +4,14 @@ extends Node3D
 ## Purely cosmetic; nothing here touches gameplay state.
 
 const ROAD_LANES: Array[float] = [4.55, 5.35]
-const WALK_LANES: Array[float] = [6.7, -2.6]
+const WALK_LANES: Array[float] = [6.7, -3.12]
 const EDGE_X: float = 19.0
 const VEHICLE_GAP: Vector2 = Vector2(4.0, 9.0)
 const WALKER_GAP: Vector2 = Vector2(3.5, 8.0)
 const HORN_CHANCE: float = 0.25
+const STRIDE: float = 0.5  # leg swing (radians)
+const ARM_SWING: float = 0.4
+const PANTS: Array[Color] = [Color("#3B4050"), Color("#6B5A44"), Color("#2E3A55"), Color("#EDE8DA"), Color("#4A4A4A")]
 const SHIRTS: Array[Color] = [
 	Color("#3FA7D6"), Color("#E4472B"), Color("#3E9B5A"), Color("#F2B632"), Color("#E76F8B"), Color("#243B6B"),
 ]
@@ -31,7 +34,8 @@ func _process(delta: float) -> void:
 func _spawn_vehicle() -> void:
 	var lane: int = randi() % ROAD_LANES.size()
 	var dir: float = 1.0 if lane == 0 else -1.0
-	var v: Node3D = _make_vehicle(randi() % 3)
+	# Only low vehicles: the road sits between camera and queue, so a bus would hide play.
+	var v: Node3D = _make_vehicle([0, 2][randi() % 2])
 	v.position = Vector3(-EDGE_X * dir, 0, ROAD_LANES[lane])
 	v.rotation.y = 0.0 if dir > 0 else PI
 	add_child(v)
@@ -84,11 +88,40 @@ func _spawn_walker() -> void:
 	holder.position = Vector3(-EDGE_X * dir, 0, lane)
 	holder.rotation.y = PI * 0.5 * dir
 	add_child(holder)
-	var p: Node3D = ModelLib.person(holder, SHIRTS[randi() % SHIRTS.size()], randf_range(0.85, 1.1))
-	var waddle: Tween = p.create_tween().set_loops()
-	waddle.tween_property(p, "rotation:z", 0.08, 0.28).set_trans(Tween.TRANS_SINE)
-	waddle.tween_property(p, "rotation:z", -0.08, 0.28).set_trans(Tween.TRANS_SINE)
 	var speed: float = randf_range(1.2, 1.9)
+	var shirt: Color = SHIRTS[randi() % SHIRTS.size()]
+	var w: Node3D = ModelLib.walker(holder, shirt, PANTS[randi() % PANTS.size()])
+	if w:
+		w.scale = Vector3.ONE * randf_range(0.92, 1.06)
+		_walk_cycle(w, speed)
+	else:
+		var p: Node3D = ModelLib.person(holder, shirt, randf_range(0.85, 1.1))
+		var waddle: Tween = p.create_tween().set_loops()
+		waddle.tween_property(p, "rotation:z", 0.08, 0.28).set_trans(Tween.TRANS_SINE)
+		waddle.tween_property(p, "rotation:z", -0.08, 0.28).set_trans(Tween.TRANS_SINE)
 	var tw: Tween = holder.create_tween()
 	tw.tween_property(holder, "position:x", EDGE_X * dir, EDGE_X * 2.0 / speed)
 	tw.tween_callback(holder.queue_free)
+
+
+## Swing legs and arms in opposite phase and bob the body; cadence follows speed.
+func _walk_cycle(w: Node3D, speed: float) -> void:
+	var legs: Array[Node3D] = [w.find_child("LegL", true, false), w.find_child("LegR", true, false)]
+	var arms: Array[Node3D] = [w.find_child("ArmL", true, false), w.find_child("ArmR", true, false)]
+	var torso: Node3D = w.find_child("Torso", true, false)
+	var phase: float = randf() * TAU
+	var cadence: float = speed * 4.2
+	var tw: Tween = w.create_tween().set_loops()
+	tw.tween_method(func(t: float) -> void:
+		if not is_instance_valid(w):
+			return
+		var s: float = sin(t * cadence + phase)
+		for i: int in 2:
+			var sgn: float = 1.0 if i == 0 else -1.0
+			if legs[i]:
+				legs[i].rotation.x = s * STRIDE * sgn
+			if arms[i]:
+				arms[i].rotation.x = -s * ARM_SWING * sgn
+		if torso:
+			torso.rotation.y = s * 0.06
+		w.position.y = absf(cos(t * cadence + phase)) * 0.035, 0.0, TAU / cadence, TAU / cadence)
