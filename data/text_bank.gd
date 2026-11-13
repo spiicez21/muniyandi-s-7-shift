@@ -122,7 +122,8 @@ const LOSS_REASONS: Dictionary = {
 const CREDITS: Array[String] = [
 	"Muniyandi's 7 Shifts", "A Game Off 2026 entry (theme: SHIFT)", "",
 	"Built with Godot 4", "Code written with AI assistance (Claude Code)",
-	"Art: Godot primitive meshes", "Sound: synthesized in code", "",
+	"Models and textures: made in Blender", "Music and ambience (CC0, OpenGameArt):",
+	"TinyWorlds, Zane Little Music, ignasd, isaiah658, starninjas", "",
 	"Thanks for playing! Kettle-ku oru salute.",
 ]
 

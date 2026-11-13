@@ -49,6 +49,8 @@ func _ready() -> void:
 	spawner.start(GameState.day + GameState.endless_wave, days.mutators)
 	hud.setup_day(days)
 	Audio.start_music()
+	Audio.play_track("day")
+	Audio.start_ambience()
 
 
 func _build_world() -> void:
