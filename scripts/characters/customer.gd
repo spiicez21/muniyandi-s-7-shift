@@ -50,7 +50,7 @@ func _ready() -> void:
 ## Per-type looks for the Tripo cast (shirt colour, check hue, build).
 const TYPE_LOOKS: Dictionary = {
 	"normal": {}, "auto": {"shirt": Color("#C9A45A"), "lungi_hue": 0.12},
-	"auntie": {"shirt": Color("#E76F8B"), "lungi_hue": 0.8, "girth": 1.15},
+	"auntie": {"shirt": Color("#E76F8B"), "lungi_hue": 0.4, "girth": 1.15},
 	"college": {"shirt": Color("#9CC3E6"), "height": 0.93, "girth": 0.95},
 	"hero": {"shirt": Color("#2A2A2E"), "lungi_hue": 0.5}, "ghost": {},
 	"velu": {"shirt": Color("#F7F4EC"), "lungi_hue": 0.0, "girth": 1.2, "height": 1.06},

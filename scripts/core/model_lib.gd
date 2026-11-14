@@ -53,7 +53,9 @@ const SHIRTS: Array[Color] = [
 	Color("#E8D6B0"), Color("#F7F4EC"), Color("#9CC3E6"), Color("#E3A6A0"), Color("#B9D7A8"),
 	Color("#F2D48A"), Color("#C9B8E0"), Color("#D9D2C4"), Color("#8FB3C9"),
 ]
-const LUNGI_HUES: Array[float] = [0.0, 0.0, 0.33, 0.5, 0.62, 0.8, 0.12]  # 0 = original blue check
+## Hue shifts from the original blue check that stay natural (blue, maroon, purple, brown).
+## Avoid 0.6-0.85: those rotate blue into green and read as glitches.
+const LUNGI_HUES: Array[float] = [0.0, 0.0, 0.4, 0.12, 0.5]
 const SKIN_TINTS: Array[Color] = [Color(1, 1, 1), Color(0.9, 0.86, 0.84), Color(0.8, 0.74, 0.7), Color(1.06, 1.02, 0.98)]
 
 
