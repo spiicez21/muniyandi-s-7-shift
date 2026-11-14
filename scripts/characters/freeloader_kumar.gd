@@ -38,37 +38,42 @@ func is_kumar() -> bool:
 
 
 func _build_body() -> void:
-	var col: Color = get_meta("color", MeshKit.TEAL)
-	var alpha: float = 0.5 if costume == "Ghost" else 1.0
-	body = ModelLib.person(self, col, 1.0, alpha)
+	set_meta("look", {"shirt": get_meta("color", MeshKit.TEAL)})  # costume colour = shirt colour
+	super._build_body()
+	if costume == "Ghost":
+		if cast:
+			SurfaceFx.variant(cast, {}, 0.5)
+		else:
+			body.queue_free()
+			body = ModelLib.person(self, get_meta("color", MeshKit.TEAL), 1.0, 0.5)
 	_tell = Node3D.new()
 	body.add_child(_tell)
 	match costume:
 		"Traffic cop":
-			MeshKit.add(body, MeshKit.cylinder(0.32, 0.28, 0.12), Color.WHITE, Vector3(0, 1.48, 0))
+			add_prop(MeshKit.cylinder(0.32, 0.28, 0.12), Color.WHITE, Vector3(0, 1.48, 0))
 			_feet(Color.RED, Color.BLUE)
 		"Wedding groom":
-			MeshKit.add(_tell, MeshKit.torus(0.3, 0.4), Color("#FF8C1A"), Vector3(0.1, 0.75, 0.05), Vector3(60, 0, 25))
+			add_prop(MeshKit.torus(0.3, 0.4), Color("#FF8C1A"), Vector3(0.1, 0.75, 0.05), Vector3(60, 0, 25), _tell)
 		"Postman":
-			MeshKit.add(body, MeshKit.box(Vector3(0.3, 0.25, 0.1)), MeshKit.CHILLI, Vector3(-0.45, 0.4, 0))
-			MeshKit.label(_tell, "ehem!", Vector3(0.4, 1.6, 0.2), 36, MeshKit.DARK)
+			add_prop(MeshKit.box(Vector3(0.3, 0.25, 0.1)), MeshKit.CHILLI, Vector3(-0.45, 0.4, 0))
+			MeshKit.label(prop_parent(1.6, _tell), "ehem!", Vector3(0.4, 1.6, 0.2), 36, MeshKit.DARK)
 		"Hero in sunglasses":
-			MeshKit.add(body, MeshKit.box(Vector3(0.4, 0.08, 0.05)), Color.BLACK, Vector3(0, 1.25, 0.31))
+			add_prop(MeshKit.box(Vector3(0.4, 0.08, 0.05)), Color.BLACK, Vector3(0, 1.25, 0.31))
 			for x: float in [-0.18, 0.18]:
-				MeshKit.add(_tell, MeshKit.box(Vector3(0.3, 0.14, 0.7)), Color("#7A4A2A"), Vector3(x, 0.05, 0.15))
+				add_prop(MeshKit.box(Vector3(0.3, 0.14, 0.7)), Color("#7A4A2A"), Vector3(x, 0.05, 0.15), Vector3.ZERO, _tell)
 		"School-uniform uncle":
-			MeshKit.add(body, MeshKit.box(Vector3(0.2, 0.2, 0.08)), MeshKit.CHILLI, Vector3(0, 0.75, -0.38))
-			MeshKit.add(_tell, MeshKit.box(Vector3(0.6, 0.12, 0.08)), MeshKit.DARK, Vector3(0, 1.1, 0.3))
+			add_prop(MeshKit.box(Vector3(0.2, 0.2, 0.08)), MeshKit.CHILLI, Vector3(0, 0.75, -0.38))
+			add_prop(MeshKit.box(Vector3(0.6, 0.12, 0.08)), MeshKit.DARK, Vector3(0, 1.1, 0.3), Vector3.ZERO, _tell)
 		"Cricket fan":
-			MeshKit.add(body, MeshKit.box(Vector3(0.12, 0.25, 0.04)), Color("#FF8C1A"), Vector3(-0.15, 1.18, 0.27))
-			MeshKit.add(_tell, MeshKit.box(Vector3(0.14, 0.12, 0.04)), Color("#7FBF7F"), Vector3(0.16, 1.05, 0.27), Vector3(0, 0, 30))
+			add_prop(MeshKit.box(Vector3(0.12, 0.25, 0.04)), Color("#FF8C1A"), Vector3(-0.15, 1.18, 0.27))
+			add_prop(MeshKit.box(Vector3(0.14, 0.12, 0.04)), Color("#7FBF7F"), Vector3(0.16, 1.05, 0.27), Vector3(0, 0, 30), _tell)
 		"Ghost":
 			_feet(Color("#7A4A2A"), Color("#7A4A2A"))
 
 
 func _feet(left: Color, right: Color) -> void:
-	MeshKit.add(_tell, MeshKit.box(Vector3(0.18, 0.06, 0.32)), left, Vector3(-0.16, 0.0, 0.1))
-	MeshKit.add(_tell, MeshKit.box(Vector3(0.18, 0.06, 0.32)), right, Vector3(0.16, 0.0, 0.1))
+	add_prop(MeshKit.box(Vector3(0.18, 0.06, 0.32)), left, Vector3(-0.16, 0.0, 0.1), Vector3.ZERO, _tell)
+	add_prop(MeshKit.box(Vector3(0.18, 0.06, 0.32)), right, Vector3(0.16, 0.0, 0.1), Vector3.ZERO, _tell)
 
 
 func _ready() -> void:
@@ -84,7 +89,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	super._process(delta)
 	if costume == "Ghost":
-		body.position.y += 0.25
+		body.position.y = 0.25 + (absf(sin(Time.get_ticks_msec() * 0.003)) * 0.08 if cast else body.position.y)
 	if not leaving and at_front and front_time >= Balance.KUMAR_STEAL_TIME:
 		steal()
 

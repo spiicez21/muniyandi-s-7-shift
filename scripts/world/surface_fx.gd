@@ -24,6 +24,26 @@ static func character(node: Node, body: Color, alpha: float = 1.0, pants: Color 
 		return m)
 
 
+const VARIANT: Shader = preload("res://shaders/character_variant.gdshader")
+
+
+## Tripo cast recolour: one shared texture, per-person shirt / check / skin colours.
+## alpha < 1 (ghosts) falls back to the ghost shader.
+static func variant(node: Node, look: Dictionary, alpha: float = 1.0) -> void:
+	_each_surface(node, func(src: BaseMaterial3D) -> Material:
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = GHOST if alpha < 1.0 else VARIANT
+		m.set_shader_parameter("albedo_tex", src.albedo_texture)
+		if alpha < 1.0:
+			m.set_shader_parameter("alpha", alpha)
+			return m
+		m.set_shader_parameter("base_tint", Color.WHITE if src.albedo_texture else src.albedo_color)
+		m.set_shader_parameter("shirt_color", look.get("shirt", Color("#E8D6B0")))
+		m.set_shader_parameter("lungi_hue", look.get("lungi_hue", 0.0))
+		m.set_shader_parameter("skin_tint", look.get("skin", Color.WHITE))
+		return m)
+
+
 ## Street: swaying banyan leaves and rippling puddles.
 static func street(node: Node) -> void:
 	_each_surface(node, func(src: BaseMaterial3D) -> Material:

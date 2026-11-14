@@ -23,7 +23,9 @@ var _lids: Array[MeshInstance3D] = []
 
 func _ready() -> void:
 	_body = ModelLib.anna(self)
-	for x: float in [-0.11, 0.11]:
+	# droopy-lid overlay only fits the primitive head; the Tripo cast keeps its own face
+	var lid_xs: Array = [] if _body.find_child("AnimationPlayer", true, false) else [-0.11, 0.11]
+	for x: float in lid_xs:
 		var lid: MeshInstance3D = MeshKit.add(_body, MeshKit.box(Vector3(0.18, 0.1, 0.05)), MeshKit.SKIN, Vector3(x, 1.33, 0.3))
 		lid.scale.y = 0.01
 		_lids.append(lid)

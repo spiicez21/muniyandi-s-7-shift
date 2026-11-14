@@ -5,7 +5,7 @@ class_name ModelLib
 
 const DIR: String = "res://assets/models/"
 ## Tripo-made, cleaned and rigged cast in assets/models/characters (see models/src/rig_tripo.py).
-const CHARACTERS: Array[String] = ["uncle"]
+const CHARACTERS: Array[String] = ["uncle", "young", "curly", "crop", "elder", "towel", "specs"]
 const HERO_CHANCE: float = 0.5
 
 
@@ -33,23 +33,62 @@ static func person(parent: Node3D, body: Color, size: float = 1.0, alpha: float 
 ## Plays `anim` (Walk_Loop, Idle_Loop, Idle_Talking_Loop, Sitting_Idle_Loop) on loop.
 ## Returns null when the model is missing.
 static func ped(parent: Node3D, female: bool, shirt: Color, lower: Color, anim: String, speed: float = 1.0) -> Node3D:
-	var m: Node3D = null
-	if not female and randf() < HERO_CHANCE:
-		m = _load("characters/" + CHARACTERS[randi() % CHARACTERS.size()])
-	if m == null:
-		m = _load("ped_female" if female else ["ped_male", "ped_male2"][randi() % 2])
+	var look: Dictionary = random_look()
+	look.shirt = shirt
+	var m: Node3D = cast_member(parent, look, anim, speed)
+	if m:
+		return m
+	m = _load("ped_female" if female else ["ped_male", "ped_male2"][randi() % 2])  # low-poly fallback
 	if m == null:
 		return null
 	parent.add_child(m)
 	SurfaceFx.character(m, shirt, 1.0, lower)
-	var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
-	anim = anim.trim_suffix("_Loop")  # Godot strips "_Loop" on import and marks the clip looping
-	if ap and ap.has_animation(anim):
-		ap.get_animation(anim).loop_mode = Animation.LOOP_LINEAR
-		ap.play(anim)
-		ap.speed_scale = speed
-		ap.seek(randf() * ap.current_animation_length, true)
+	play(m, anim, speed)
 	return m
+
+
+# --- Tripo cast (same art style everywhere) ---------------------------------
+
+const SHIRTS: Array[Color] = [
+	Color("#E8D6B0"), Color("#F7F4EC"), Color("#9CC3E6"), Color("#E3A6A0"), Color("#B9D7A8"),
+	Color("#F2D48A"), Color("#C9B8E0"), Color("#D9D2C4"), Color("#8FB3C9"),
+]
+const LUNGI_HUES: Array[float] = [0.0, 0.0, 0.33, 0.5, 0.62, 0.8, 0.12]  # 0 = original blue check
+const SKIN_TINTS: Array[Color] = [Color(1, 1, 1), Color(0.9, 0.86, 0.84), Color(0.8, 0.74, 0.7), Color(1.06, 1.02, 0.98)]
+
+
+static func random_look() -> Dictionary:
+	return {
+		"shirt": SHIRTS[randi() % SHIRTS.size()], "lungi_hue": LUNGI_HUES[randi() % LUNGI_HUES.size()],
+		"skin": SKIN_TINTS[randi() % SKIN_TINTS.size()], "height": randf_range(0.94, 1.05), "girth": randf_range(0.94, 1.1),
+	}
+
+
+## A Tripo-style character recoloured by `look` {shirt, lungi_hue, skin, height, girth}.
+## Returns null if no Tripo character is installed.
+static func cast_member(parent: Node3D, look: Dictionary, anim: String = "Idle", speed: float = 1.0) -> Node3D:
+	var m: Node3D = _load("characters/" + look.get("model", CHARACTERS[randi() % CHARACTERS.size()]))
+	if m == null:
+		return null
+	parent.add_child(m)
+	m.scale = Vector3(look.get("girth", 1.0), look.get("height", 1.0), look.get("girth", 1.0))
+	SurfaceFx.variant(m, look)
+	play(m, anim, speed)
+	return m
+
+
+## Loop an animation clip ("Walk", "Idle", "Idle_Talking", "Sitting_Idle"; "_Loop" suffix optional).
+static func play(m: Node3D, anim: String, speed: float = 1.0, random_start: bool = true) -> void:
+	var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
+	anim = anim.trim_suffix("_Loop")
+	if ap == null or not ap.has_animation(anim):
+		return
+	ap.get_animation(anim).loop_mode = Animation.LOOP_LINEAR
+	if ap.current_animation != anim:
+		ap.play(anim, 0.25)
+		if random_start:
+			ap.seek(randf() * ap.current_animation_length, true)
+	ap.speed_scale = speed
 
 
 ## Human-proportioned pedestrian with separate Torso/LegL/LegR/ArmL/ArmR nodes
@@ -63,7 +102,16 @@ static func walker(parent: Node3D, shirt: Color, pants: Color) -> Node3D:
 	return m
 
 
+## Muniyandi Anna: the Tripo cast in a white shirt with a maroon check lungi and towel.
+const ANNA_LOOK: Dictionary = {"model": "muniyandi", "shirt": Color("#F7F4EC"), "lungi_hue": 0.4, "skin": Color(1, 1, 1), "height": 1.04, "girth": 1.12}
+
+
 static func anna(parent: Node3D) -> Node3D:
+	var holder: Node3D = Node3D.new()
+	parent.add_child(holder)
+	if cast_member(holder, ANNA_LOOK, "Idle"):
+		return holder
+	holder.queue_free()
 	var m: Node3D = _load("anna")
 	var root: Node3D
 	if m == null:
