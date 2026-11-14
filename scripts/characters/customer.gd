@@ -58,7 +58,7 @@ const TYPE_LOOKS: Dictionary = {
 ## Which cast members play which customer type (falls back to random cast if missing).
 const TYPE_MODELS: Dictionary = {
 	"auto": ["senthil"], "auntie": ["saro", "meena", "lakshmi"], "college": ["murugan"],
-	"hero": ["senthil", "murugan"], "velu": ["senthil"], "normal": ["ravi", "paati", "meena", "lakshmi", "saro", "murugan"],
+	"hero": ["senthil", "murugan"], "velu": ["senthil"], "normal": ["ravi", "paati", "meena", "lakshmi", "saro", "murugan", "guna"],
 }
 const HEAD_Y: float = 1.42     # head centre of the Tripo cast at height 1.0
 const HEAD_SCALE: float = 0.45 # old primitive props were sized for a much bigger head
