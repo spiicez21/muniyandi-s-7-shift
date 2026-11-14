@@ -41,6 +41,7 @@ static func variant(node: Node, look: Dictionary, alpha: float = 1.0) -> void:
 		m.set_shader_parameter("shirt_color", look.get("shirt", Color("#E8D6B0")))
 		m.set_shader_parameter("lungi_hue", look.get("lungi_hue", 0.0))
 		m.set_shader_parameter("skin_tint", look.get("skin", Color.WHITE))
+		m.set_shader_parameter("recolor", 1.0 if look.get("recolor", true) else 0.0)
 		return m)
 
 

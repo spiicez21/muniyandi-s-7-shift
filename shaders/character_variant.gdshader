@@ -13,6 +13,7 @@ uniform vec3 skin_tint : source_color = vec3(1.0);
 uniform vec3 rim_color : source_color = vec3(1.0, 0.9, 0.75);
 uniform float rim_strength : hint_range(0.0, 2.0) = 0.35;
 uniform float alpha_flash : hint_range(0.0, 1.0) = 0.0;
+uniform float recolor : hint_range(0.0, 1.0) = 1.0;  // 0 = keep the character's own colours
 
 vec3 rgb2hsv(vec3 c) {
 	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -37,6 +38,9 @@ void fragment() {
 	float skin = smoothstep(0.38, 0.48, hsv.y) * step(hsv.x, 0.11) * smoothstep(0.25, 0.35, hsv.z);
 	vec3 shirt_rgb = shirt_color * (hsv.z / 0.85);
 	vec3 lungi_rgb = hsv2rgb(vec3(fract(hsv.x + lungi_hue), hsv.y, hsv.z));
+	shirt *= recolor;
+	blue *= recolor;
+	skin *= recolor;
 	c = mix(c, shirt_rgb, shirt);
 	c = mix(c, lungi_rgb, blue);
 	c = mix(c, c * skin_tint, skin);

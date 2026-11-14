@@ -4,8 +4,32 @@ class_name ModelLib
 ## Recolourable parts use a material named "Body" in Blender.
 
 const DIR: String = "res://assets/models/"
-## Tripo-made, cleaned and rigged cast in assets/models/characters (see models/src/rig_tripo.py).
-const CHARACTERS: Array[String] = ["uncle", "young", "curly", "crop", "elder", "towel", "specs"]
+## Tripo-made, cleaned and rigged cast lives in assets/models/characters (models/src/process_tripo.sh).
+## The folder is scanned at runtime, so new characters need no code changes. Variants made
+## from the uncle template are only used until real cast members exist.
+const CHAR_DIR: String = DIR + "characters/"
+const TEMPLATE_VARIANTS: Array[String] = ["uncle", "young", "curly", "crop", "elder", "towel", "specs"]
+const RESERVED: Array[String] = ["muniyandi"]  # Anna only
+static var _cast_cache: Array[String] = []
+
+
+static func characters() -> Array[String]:
+	if not _cast_cache.is_empty():
+		return _cast_cache
+	var all: Array[String] = []
+	var d: DirAccess = DirAccess.open(CHAR_DIR)
+	if d:
+		for f: String in d.get_files():
+			f = f.trim_suffix(".remap").trim_suffix(".import")  # exported builds list .import files
+			if f.ends_with(".glb"):
+				var n: String = f.get_basename()
+				if not RESERVED.has(n) and not all.has(n):
+					all.append(n)
+	var real: Array[String] = all.filter(func(n: String) -> bool: return not TEMPLATE_VARIANTS.has(n))
+	_cast_cache = real if not real.is_empty() else all
+	if _cast_cache.is_empty():
+		_cast_cache = TEMPLATE_VARIANTS.duplicate()
+	return _cast_cache
 const HERO_CHANCE: float = 0.5
 
 
@@ -69,7 +93,10 @@ static func random_look() -> Dictionary:
 ## A Tripo-style character recoloured by `look` {shirt, lungi_hue, skin, height, girth}.
 ## Returns null if no Tripo character is installed.
 static func cast_member(parent: Node3D, look: Dictionary, anim: String = "Idle", speed: float = 1.0) -> Node3D:
-	var m: Node3D = _load("characters/" + look.get("model", CHARACTERS[randi() % CHARACTERS.size()]))
+	var model: String = look.get("model", characters().pick_random())
+	if not TEMPLATE_VARIANTS.has(model) and model != "muniyandi":  # real cast: own colours and build
+		look = {"model": model, "recolor": false, "height": randf_range(0.97, 1.03)}
+	var m: Node3D = _load("characters/" + model)
 	if m == null:
 		return null
 	parent.add_child(m)
