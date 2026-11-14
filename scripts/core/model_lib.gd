@@ -4,6 +4,9 @@ class_name ModelLib
 ## Recolourable parts use a material named "Body" in Blender.
 
 const DIR: String = "res://assets/models/"
+## Tripo-made, cleaned and rigged cast in assets/models/characters (see models/src/rig_tripo.py).
+const CHARACTERS: Array[String] = ["uncle"]
+const HERO_CHANCE: float = 0.5
 
 
 static func _load(model: String) -> Node3D:
@@ -30,7 +33,11 @@ static func person(parent: Node3D, body: Color, size: float = 1.0, alpha: float 
 ## Plays `anim` (Walk_Loop, Idle_Loop, Idle_Talking_Loop, Sitting_Idle_Loop) on loop.
 ## Returns null when the model is missing.
 static func ped(parent: Node3D, female: bool, shirt: Color, lower: Color, anim: String, speed: float = 1.0) -> Node3D:
-	var m: Node3D = _load("ped_female" if female else ["ped_male", "ped_male2"][randi() % 2])
+	var m: Node3D = null
+	if not female and randf() < HERO_CHANCE:
+		m = _load("characters/" + CHARACTERS[randi() % CHARACTERS.size()])
+	if m == null:
+		m = _load("ped_female" if female else ["ped_male", "ped_male2"][randi() % 2])
 	if m == null:
 		return null
 	parent.add_child(m)
