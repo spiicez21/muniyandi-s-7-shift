@@ -47,17 +47,86 @@ func _ready() -> void:
 		pending_change = Balance.COLLEGE_CHANGE_DELAY
 
 
+## Per-type looks for the Tripo cast (shirt colour, check hue, build).
+const TYPE_LOOKS: Dictionary = {
+	"normal": {}, "auto": {"shirt": Color("#C9A45A"), "lungi_hue": 0.12},
+	"auntie": {"shirt": Color("#E76F8B"), "lungi_hue": 0.8, "girth": 1.15},
+	"college": {"shirt": Color("#9CC3E6"), "height": 0.93, "girth": 0.95},
+	"hero": {"shirt": Color("#2A2A2E"), "lungi_hue": 0.5}, "ghost": {},
+	"velu": {"shirt": Color("#F7F4EC"), "lungi_hue": 0.0, "girth": 1.2, "height": 1.06},
+}
+const HEAD_Y: float = 1.42     # head centre of the Tripo cast at height 1.0
+const HEAD_SCALE: float = 0.45 # old primitive props were sized for a much bigger head
+const OLD_HEAD_Y: float = 1.2
+const WALK_SPEED: float = 2.2  # queue shuffles stay snappy
+
+var cast: Node3D = null       # the animated Tripo model, or null on the primitive fallback
+var _head_root: Node3D
+var _body_root: Node3D
+
+
 func _build_body() -> void:
 	var alpha: float = 0.45 if type == "ghost" else 1.0
-	var size: float = 0.85 if type == "college" else (1.25 if type == "auntie" else 1.0)
-	body = ModelLib.person(self, TYPE_COLORS.get(type, MeshKit.TEAL), size, alpha)
+	body = Node3D.new()
+	add_child(body)
+	var look: Dictionary = ModelLib.random_look()
+	look.merge(TYPE_LOOKS.get(type, {}), true)
+	if has_meta("look"):
+		look.merge(get_meta("look"), true)
+	cast = ModelLib.cast_member(body, look, "Idle")
+	if cast == null:
+		body.queue_free()
+		var size: float = 0.85 if type == "college" else (1.25 if type == "auntie" else 1.0)
+		body = ModelLib.person(self, TYPE_COLORS.get(type, MeshKit.TEAL), size, alpha)
+	elif alpha < 1.0:
+		SurfaceFx.variant(cast, look, alpha)
 	if type == "hero" or type == "velu":
-		MeshKit.add(body, MeshKit.box(Vector3(0.4, 0.08, 0.05)), Color.BLACK, Vector3(0, 1.25, 0.31))
+		add_prop(MeshKit.box(Vector3(0.4, 0.08, 0.05)), Color.BLACK, Vector3(0, 1.25, 0.31))
 	if type == "velu":
-		MeshKit.add(body, MeshKit.torus(0.3, 0.36), MeshKit.MUSTARD, Vector3(0, 0.9, 0.05), Vector3(70, 0, 0))
+		add_prop(MeshKit.torus(0.3, 0.36), MeshKit.MUSTARD, Vector3(0, 0.9, 0.05), Vector3(70, 0, 0))
 	if type == "auntie":
-		MeshKit.add(body, MeshKit.box(Vector3(0.25, 0.3, 0.12)), MeshKit.MUSTARD, Vector3(0.5, 0.35, 0))
+		add_prop(MeshKit.box(Vector3(0.25, 0.3, 0.12)), MeshKit.MUSTARD, Vector3(0.5, 0.35, 0))
 
+
+## Props were authored for the old chubby body (head centre y=1.2). On the Tripo cast,
+## head props (y > 1.0) are re-anchored onto its smaller head and body props are slimmed.
+func prop_parent(y: float, holder: Node3D = null) -> Node3D:
+	if cast == null:
+		return holder if holder else body
+	if _head_root == null:
+		var h: float = cast.scale.y
+		_head_root = Node3D.new()
+		_head_root.position = Vector3(0, HEAD_Y * h, 0.03)
+		_head_root.scale = Vector3.ONE * HEAD_SCALE
+		body.add_child(_head_root)
+		_body_root = Node3D.new()
+		_body_root.scale = Vector3(0.62, 1.0, 0.62)
+		body.add_child(_body_root)
+	var base: Node3D = _head_root if y > 1.0 else _body_root
+	if holder == null:
+		return base
+	var key: String = "head" if y > 1.0 else "body"
+	if not holder.has_meta(key):  # a mirror of `holder` under each root so it can be toggled together
+		var mirror: Node3D = Node3D.new()
+		if y > 1.0:
+			mirror.position = Vector3(0, -OLD_HEAD_Y, 0)
+		base.add_child(mirror)
+		holder.set_meta(key, mirror)
+		holder.visibility_changed.connect(func() -> void: mirror.visible = holder.visible)
+	return holder.get_meta(key)
+
+
+func add_prop(mesh: Mesh, color: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, holder: Node3D = null) -> MeshInstance3D:
+	var parent: Node3D = prop_parent(pos.y, holder)
+	var p: Vector3 = pos
+	if cast and holder == null and pos.y > 1.0:
+		p.y -= OLD_HEAD_Y
+	return MeshKit.add(parent, mesh, color, p, rot)
+
+
+func set_anim(anim: String) -> void:
+	if cast:
+		ModelLib.play(cast, anim, 1.0, false)
 
 func refresh_bubble() -> void:
 	if _bubble:
@@ -67,7 +136,8 @@ func refresh_bubble() -> void:
 
 
 func _process(delta: float) -> void:
-	body.position.y = absf(sin(Time.get_ticks_msec() * 0.006 + get_instance_id())) * 0.08
+	if cast == null:  # primitive fallback bounces; the Tripo cast has real animation
+		body.position.y = absf(sin(Time.get_ticks_msec() * 0.006 + get_instance_id())) * 0.08
 	if leaving or paused:
 		return
 	patience -= delta
@@ -91,9 +161,22 @@ func _update_bar() -> void:
 
 
 func hop_to(pos: Vector3) -> void:
-	var tw: Tween = create_tween()
 	var start: Vector3 = position
-	tw.tween_method(func(t: float) -> void:
+	if cast:  # walk to the new queue spot, then idle
+		var dur: float = clampf(start.distance_to(pos) / WALK_SPEED, 0.25, 4.0)
+		set_anim("Walk")
+		var d: Vector3 = pos - start
+		if d.length() > 0.05:
+			body.rotation.y = atan2(d.x, d.z)
+		var tw: Tween = create_tween()
+		tw.tween_property(self, "position", pos, dur)
+		tw.tween_callback(func() -> void:
+			body.rotation.y = 0.0
+			if not leaving:
+				set_anim("Idle"))
+		return
+	var hop: Tween = create_tween()
+	hop.tween_method(func(t: float) -> void:
 		position = start.lerp(pos, t) + Vector3.UP * sin(t * PI) * 0.4, 0.0, 1.0, 0.35)
 
 
@@ -137,7 +220,13 @@ func leave(happy: bool) -> void:
 	_bar_bg.visible = false
 	var tw: Tween = create_tween()
 	if happy:
-		tw.tween_property(self, "position:y", 0.6, 0.15).set_ease(Tween.EASE_OUT)
+		tw.tween_property(self, "position:y", 0.6 if cast == null else 0.25, 0.15).set_ease(Tween.EASE_OUT)
 		tw.tween_property(self, "position:y", 0.0, 0.15).set_ease(Tween.EASE_IN)
-	tw.tween_property(self, "position:x", position.x + 9.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if cast:  # turn and walk off down the street
+		tw.tween_callback(func() -> void:
+			body.rotation.y = PI * 0.5
+			set_anim("Walk"))
+		tw.tween_property(self, "position:x", position.x + 9.0, 9.0 / WALK_SPEED)
+	else:
+		tw.tween_property(self, "position:x", position.x + 9.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(queue_free)
