@@ -55,6 +55,11 @@ const TYPE_LOOKS: Dictionary = {
 	"hero": {"shirt": Color("#2A2A2E"), "lungi_hue": 0.5}, "ghost": {},
 	"velu": {"shirt": Color("#F7F4EC"), "lungi_hue": 0.0, "girth": 1.2, "height": 1.06},
 }
+## Which cast members play which customer type (falls back to random cast if missing).
+const TYPE_MODELS: Dictionary = {
+	"auto": ["senthil"], "auntie": ["saro", "meena", "lakshmi"], "college": ["murugan"],
+	"hero": ["senthil", "murugan"], "velu": ["senthil"], "normal": ["ravi", "paati", "meena", "lakshmi", "saro", "murugan"],
+}
 const HEAD_Y: float = 1.42     # head centre of the Tripo cast at height 1.0
 const HEAD_SCALE: float = 0.45 # old primitive props were sized for a much bigger head
 const OLD_HEAD_Y: float = 1.2
@@ -71,6 +76,10 @@ func _build_body() -> void:
 	add_child(body)
 	var look: Dictionary = ModelLib.random_look()
 	look.merge(TYPE_LOOKS.get(type, {}), true)
+	var picks: Array = TYPE_MODELS.get(type, []).filter(func(n: String) -> bool:
+		return ResourceLoader.exists(ModelLib.CHAR_DIR + n + ".glb"))
+	if not picks.is_empty():
+		look["model"] = picks.pick_random()
 	if has_meta("look"):
 		look.merge(get_meta("look"), true)
 	cast = ModelLib.cast_member(body, look, "Idle")
