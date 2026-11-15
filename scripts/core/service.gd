@@ -70,6 +70,10 @@ func _build_world() -> void:
 	fx.setup(_cart)
 	add_child(fx)
 	Atmosphere.stall_lights(_cart)
+	var mirror: PuddleReflection = PuddleReflection.new()
+	mirror.setup(camera)
+	add_child(mirror)
+	SurfaceFx.set_reflection(mirror.get_texture())
 	Atmosphere.add_grade(self)
 
 

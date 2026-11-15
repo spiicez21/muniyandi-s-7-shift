@@ -6,8 +6,10 @@ class_name StageBuilder
 static func build(root: Node3D) -> Dictionary:
 	if ResourceLoader.exists(ModelLib.DIR + "street.glb"):
 		var street: Node3D = (load(ModelLib.DIR + "street.glb") as PackedScene).instantiate()
+		SurfaceFx.puddle_mats.clear()
 		root.add_child(street)
 		SurfaceFx.street(street)
+		SurfaceFx.street_layer(street)
 		if ResourceLoader.exists(ModelLib.DIR + "banyan.glb"):  # CC0 Quaternius twisted tree as the banyan
 			var tree: Node3D = (load(ModelLib.DIR + "banyan.glb") as PackedScene).instantiate()
 			tree.position = Vector3(-6.8, 0.28, -2.4)

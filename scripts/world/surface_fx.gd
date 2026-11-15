@@ -45,6 +45,24 @@ static func variant(node: Node, look: Dictionary, alpha: float = 1.0) -> void:
 		return m)
 
 
+static var puddle_mats: Array[ShaderMaterial] = []
+
+
+## Hand the planar reflection texture to every puddle material.
+static func set_reflection(tex: Texture2D) -> void:
+	for m: ShaderMaterial in puddle_mats:
+		m.set_shader_parameter("reflection_tex", tex)
+		m.set_shader_parameter("has_reflection", true)
+
+
+## Every mesh of the merged street goes on render layer 2 (hidden from the mirror camera).
+static func street_layer(node: Node) -> void:
+	if node is VisualInstance3D:
+		(node as VisualInstance3D).layers = 2
+	for c: Node in node.get_children():
+		street_layer(c)
+
+
 ## Street: swaying banyan leaves and rippling puddles.
 static func street(node: Node) -> void:
 	_each_surface(node, func(src: BaseMaterial3D) -> Material:
@@ -61,6 +79,7 @@ static func street(node: Node) -> void:
 			"Puddle":
 				var p: ShaderMaterial = ShaderMaterial.new()
 				p.shader = PUDDLE
+				puddle_mats.append(p)
 				return p
 		return null)
 

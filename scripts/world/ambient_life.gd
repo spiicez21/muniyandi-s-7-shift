@@ -6,7 +6,7 @@ extends Node3D
 const ROAD_LANES: Array[float] = [4.55, 5.35]
 const WALK_LANES: Array[float] = [6.7, -3.12]
 const EDGE_X: float = 19.0
-const VEHICLE_GAP: Vector2 = Vector2(4.0, 9.0)
+const VEHICLE_GAP: Vector2 = Vector2(9.0, 18.0)  # occasional: the near road crosses the view
 const WALKER_GAP: Vector2 = Vector2(3.5, 8.0)
 const HORN_CHANCE: float = 0.25
 const STRIDE: float = 0.5  # leg swing (radians)
@@ -84,9 +84,11 @@ func _make_vehicle(kind: int) -> Node3D:
 		_:
 			MeshKit.add(body, MeshKit.box(Vector3(1.3, 0.35, 0.35)), Color("#E4472B"), Vector3(0, 0.5, 0))
 			_wheels(body, [Vector3(0.55, 0.22, 0), Vector3(-0.55, 0.22, 0)], 0.22)
-			var rider: Node3D = ModelLib.person(body, SHIRTS[randi() % SHIRTS.size()], 0.8)
-			rider.position = Vector3(-0.15, 0.25, 0)
-			rider.rotation.y = PI * 0.5
+			var seat: Node3D = Node3D.new()  # Tripo cast rider, sitting pose
+			seat.position = Vector3(-0.2, 0.02, 0)
+			seat.rotation.y = PI * 0.5
+			body.add_child(seat)
+			ModelLib.cast_member(seat, ModelLib.random_look(), "Sitting_Idle")
 	var bob: Tween = body.create_tween().set_loops()
 	bob.tween_property(body, "position:y", 0.04, 0.12)
 	bob.tween_property(body, "position:y", 0.0, 0.12)
