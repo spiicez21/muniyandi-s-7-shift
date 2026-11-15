@@ -12,11 +12,11 @@ const HORN_CHANCE: float = 0.25
 const STRIDE: float = 0.5  # leg swing (radians)
 const ARM_SWING: float = 0.4
 const SEAT_HIP_Y: float = 0.7   # bench seat top 0.485 + buttock/thigh thickness
-const SEAT_HIP_Z: float = 1.36  # just in front of the backrest (bench centre z = 1.5)
+const SEAT_HIP_Z: float = 0.46  # just in front of the backrest (bench centre z = 0.6)
 const WALK_ANIM_SPEED: float = 1.3  # metres per second the Walk_Loop clip is authored at
 ## Locals who hang around: [position, facing yaw, anim]. Stools and bus stop from the street model.
 const LOCALS: Array = [
-	[Vector3(-4.6, 0.13, 1.74), 0.0, "Sitting_Idle_Loop"], [Vector3(4.6, 0.13, 1.74), 0.0, "Sitting_Idle_Loop"],
+	[Vector3(-4.5, 0.13, 0.84), 0.0, "Sitting_Idle_Loop"], [Vector3(4.5, 0.13, 0.84), 0.0, "Sitting_Idle_Loop"],
 	[Vector3(6.1, 0, -0.9), 1.2, "Idle_Talking_Loop"], [Vector3(7.0, 0, -0.75), -1.9, "Idle_Loop"],
 ]
 const PANTS: Array[Color] = [Color("#3B4050"), Color("#6B5A44"), Color("#2E3A55"), Color("#EDE8DA"), Color("#4A4A4A")]

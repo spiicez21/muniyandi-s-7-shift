@@ -20,9 +20,9 @@ static func build(root: Node3D) -> Dictionary:
 	else:
 		_primitive_street(root)
 	var wall: Node3D = Node3D.new()
-	wall.position = Vector3(-6.5, 0, 0.2)
+	wall.position = Vector3(-9.0, 0, 0.2)
 	root.add_child(wall)
-	MeshKit.add(wall, MeshKit.box(Vector3(3.2, 2.6, 0.4)), Color("#E7CFAE"), Vector3(0, 1.3, 1.0))
+	MeshKit.add(wall, MeshKit.box(Vector3(3.2, 2.6, 0.4)), Color("#B98A58"), Vector3(0, 1.3, 1.0))
 	MeshKit.add(wall, MeshKit.box(Vector3(3.3, 0.15, 0.5)), MeshKit.CHILLI, Vector3(0, 2.65, 1.0))
 	var cart: Node3D = Node3D.new()
 	root.add_child(cart)

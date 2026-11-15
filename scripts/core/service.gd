@@ -5,7 +5,7 @@ extends Node3D
 
 const CAMERA_POS: Vector3 = Vector3(3.4, 5.9, 8.2)  # tilted to show the side wall and roof
 const CAMERA_LOOK: Vector3 = Vector3(0.4, 0.9, 0.3)
-const CART_HIDE_X: float = -6.5
+const CART_HIDE_X: float = -9.0
 
 var anna: Anna
 var spawner: CustomerSpawner
