@@ -89,3 +89,12 @@ func _draw() -> void:
 	var bob: float = sin(Time.get_ticks_msec() * 0.02) * 3.0
 	draw_rect(Rect2(mx - 5, -10 + bob, 10, BAR_SIZE.y + 20), MeshKit.CREAM)
 	draw_rect(Rect2(mx - 5, -10 + bob, 10, BAR_SIZE.y + 20), MeshKit.DARK, false, 3.0)
+	# helper: when the marker sits in the green, the bar glows and says RELEASE!
+	if _active and quality_at(_pos) >= Balance.Q_GREEN:
+		var pulse: float = 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.03)
+		draw_rect(Rect2(Vector2(-8, -8), BAR_SIZE + Vector2(16, 16)), Color(0.5, 1.0, 0.45, 0.85 * pulse), false, 6.0)
+		var f: Font = ThemeDB.fallback_font
+		var t: String = "RELEASE!"
+		var ts: Vector2 = f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30)
+		draw_string_outline(f, Vector2(BAR_SIZE.x * 0.5 - ts.x * 0.5, -18), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 8, MeshKit.DARK)
+		draw_string(f, Vector2(BAR_SIZE.x * 0.5 - ts.x * 0.5, -18), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("#B8FF8A"))

@@ -19,6 +19,7 @@ var _prompt: Label
 var _anna: Anna
 var _counter: Counter
 var _last_prompt: String = ""
+var next_station: int = -1  # where the player should go next (-1 = nowhere)
 var _tutorial_step: int = 0
 var _tutorial_total: int = 0
 var _tut_card: PanelContainer
@@ -180,6 +181,7 @@ func _update_prompt() -> void:
 	var msg: String = ""
 	if c == null:
 		stations.set_order(0, false)
+		next_station = -1
 		msg = "Waiting for customers..."
 	else:
 		var o: Order = c.order
@@ -189,13 +191,17 @@ func _update_prompt() -> void:
 			if _anna.station == target:
 				return ""
 			return "◀ A  " if target < _anna.station else "D ▶  "
+		next_station = -1
 		if c.is_kumar():
 			msg = "Suspicious customer... serve a bad cup on purpose, or press E to flag"
 		elif not auto_sugar and _counter.sugar != o.sweetness:
+			next_station = Anna.SUGAR
 			msg = arrow.call(Anna.SUGAR) + ("Tap SPACE at Sugar  (%d/%d)" % [_counter.sugar, o.sweetness])
 		elif o.snack != "" and not _counter.snack:
+			next_station = Anna.SNACK
 			msg = arrow.call(Anna.SNACK) + "Tap SPACE at Snacks for %s" % o.snack.capitalize()
 		else:
+			next_station = Anna.KETTLE
 			msg = arrow.call(Anna.KETTLE) + "Hold SPACE at the Kettle, release in the GREEN"
 	if _tutorial_step > 0 and _tut_text:
 		_tut_text.text = msg

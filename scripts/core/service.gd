@@ -108,6 +108,7 @@ func _process(delta: float) -> void:
 	spawner.running = days.running and days.elapsed < days.duration
 	days.tick(0.0 if _tutorial else delta, spawner.queue.is_empty())  # tutorial: day clock waits
 	hud.update_status(days)
+	_update_guide()
 	if Input.is_action_just_pressed("shift_left"):
 		days.route_shift("left")
 	elif Input.is_action_just_pressed("shift_right"):
@@ -140,10 +141,15 @@ func pay_customer(c: Customer, q: float, zone: String, caught_change: bool) -> v
 	match zone:
 		"green":
 			GameState.set_combo(GameState.combo + 1)
-			Juice.float_text(pos, TextBank.pick(TextBank.GREEN), MeshKit.GREEN_OK.darkened(0.2))
+			var perfect: bool = q >= 0.95
+			if perfect:  # the big moment: gold text, freeze-frame, double confetti, flash
+				Juice.float_text(pos + Vector3.UP * 0.3, "PERFECT CHAI!", Color("#FFD34D"), 84)
+				Juice.hit_stop(Balance.HIT_STOP * 1.6)
+				Audio.play_sfx("combo", 1.3)
+			else:
+				Juice.float_text(pos, TextBank.pick(TextBank.GREEN), MeshKit.GREEN_OK.darkened(0.2))
 			Juice.feedback(pos, "medium")
-			if q >= 0.97:
-				Juice.hit_stop(Balance.HIT_STOP)
+			Juice.celebrate(c.global_position + Vector3.UP * 1.6, 2 if perfect else 1)
 			if GameState.combo == Balance.STREAK_BONUS_COMBO:
 				money += Balance.STREAK_BONUS
 		"yellow":
@@ -164,7 +170,7 @@ func pay_customer(c: Customer, q: float, zone: String, caught_change: bool) -> v
 	if money + tip > 0:
 		GameState.add_money(money + tip)
 		Juice.coin_fly(c.global_position + Vector3.UP, clampi((money + tip) / 10, 1, 6))
-		Audio.play_sfx("coin")
+		Audio.play_sfx("coin", 1.0 + minf(GameState.combo, 12) * 0.045)  # pitch climbs with the combo
 		Juice.float_text(pos + Vector3(0.9, -0.4, 0), "+Rs %d" % (money + tip), MeshKit.MUSTARD.darkened(0.25), 44)
 
 
@@ -330,3 +336,26 @@ func _on_tutorial_serve(zone: String) -> void:
 		Juice.feedback(anna.global_position + Vector3.UP * 2.0, "large")
 	else:
 		hud.set_tutorial(_tutorial_done + 1, TUTORIAL_SERVES)
+
+
+## Bouncing arrow over the station the player should walk to next (hidden once there).
+var _guide: Label3D
+
+
+func _update_guide() -> void:
+	if _guide == null:
+		_guide = Label3D.new()
+		_guide.text = "▼"
+		_guide.font_size = 120
+		_guide.pixel_size = 0.006
+		_guide.modulate = Color("#FFD34D")
+		_guide.outline_modulate = Color("#3B2A20")
+		_guide.outline_size = 22
+		_guide.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_guide.no_depth_test = true
+		_cart.add_child(_guide)
+	var target: int = hud.next_station
+	_guide.visible = target >= 0 and target != anna.station and not anna.is_pouring()
+	if _guide.visible:
+		var bob: float = absf(sin(Time.get_ticks_msec() * 0.006)) * 0.25
+		_guide.position = Vector3(Anna.STATION_X[target], 2.05 + bob, -0.1)
