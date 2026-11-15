@@ -35,7 +35,7 @@ const LEAF_SHADER: Shader = preload("res://shaders/leaf_cards.gdshader")
 func _ready() -> void:
 	_steam()
 	_leaves()
-	_canopy_leaves()
+	_evening_motes()
 	_bulb_light()
 	_dog()
 	for i: int in 3:
@@ -214,3 +214,38 @@ func _canopy_leaves() -> void:
 	mat.shader = LEAF_SHADER
 	mi.material_override = mat
 	add_child(mi)
+
+
+## Evening air: warm fireflies drifting under the banyan and dust motes in the stall light.
+func _evening_motes() -> void:
+	for spec: Array in [[Vector3(-6.0, 1.8, -1.2), Vector3(2.6, 1.2, 2.2), 26, Color(1.0, 0.85, 0.45), 0.035, 4.0],
+			[Vector3(0, 1.8, 0.2), Vector3(3.0, 0.8, 0.8), 40, Color(1.0, 0.9, 0.75), 0.012, 3.0]]:
+		var p: CPUParticles3D = CPUParticles3D.new()
+		var mesh: SphereMesh = MeshKit.sphere(spec[4])
+		var m: StandardMaterial3D = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = spec[3]
+		m.emission_enabled = true
+		m.emission = spec[3]
+		m.emission_energy_multiplier = spec[5]  # above the glow threshold -> soft bloom
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		mesh.material = m
+		p.mesh = mesh
+		p.position = spec[0]
+		p.amount = spec[2]
+		p.lifetime = 6.0
+		p.preprocess = 6.0
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		p.emission_box_extents = spec[1]
+		p.gravity = Vector3(0, 0.03, 0)
+		p.initial_velocity_min = 0.02
+		p.initial_velocity_max = 0.12
+		p.spread = 180.0
+		var fade: Gradient = Gradient.new()
+		fade.set_color(0, Color(1, 1, 1, 0))
+		fade.add_point(0.25, Color(1, 1, 1, 1))
+		fade.add_point(0.75, Color(1, 1, 1, 0.8))
+		fade.set_color(fade.get_point_count() - 1, Color(1, 1, 1, 0))
+		p.color_ramp = fade
+		(cart if cart and spec[2] == 40 else self).add_child(p)

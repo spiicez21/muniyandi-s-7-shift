@@ -54,6 +54,9 @@ static func street(node: Node) -> void:
 				m.shader = FOLIAGE
 				m.set_shader_parameter("albedo_tex", src.albedo_texture)
 				m.set_shader_parameter("tint", src.albedo_color)
+				if src.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:  # downloaded tree: red alpha leaf cards
+					m.set_shader_parameter("recolor", true)
+					m.set_shader_parameter("base_height", 2.0)
 				return m
 			"Puddle":
 				var p: ShaderMaterial = ShaderMaterial.new()

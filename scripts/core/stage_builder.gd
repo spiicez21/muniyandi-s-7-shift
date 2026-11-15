@@ -8,6 +8,13 @@ static func build(root: Node3D) -> Dictionary:
 		var street: Node3D = (load(ModelLib.DIR + "street.glb") as PackedScene).instantiate()
 		root.add_child(street)
 		SurfaceFx.street(street)
+		if ResourceLoader.exists(ModelLib.DIR + "banyan.glb"):  # CC0 Quaternius twisted tree as the banyan
+			var tree: Node3D = (load(ModelLib.DIR + "banyan.glb") as PackedScene).instantiate()
+			tree.position = Vector3(-6.8, 0.28, -2.4)
+			tree.scale = Vector3.ONE * 0.78
+			tree.rotation_degrees.y = 35.0
+			root.add_child(tree)
+			SurfaceFx.street(tree)
 	else:
 		_primitive_street(root)
 	var wall: Node3D = Node3D.new()
