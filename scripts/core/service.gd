@@ -3,8 +3,8 @@ extends Node3D
 ## Main gameplay scene. Builds the world, wires signals and exposes a small
 ## API that mutators use (say, set_sky, slide_cart, fine, ...).
 
-const CAMERA_POS: Vector3 = Vector3(0, 6.2, 8.6)
-const CAMERA_LOOK: Vector3 = Vector3(0, 0.8, 0.6)
+const CAMERA_POS: Vector3 = Vector3(3.4, 5.9, 8.2)  # tilted to show the side wall and roof
+const CAMERA_LOOK: Vector3 = Vector3(0.4, 0.9, 0.3)
 const CART_HIDE_X: float = -6.5
 
 var anna: Anna

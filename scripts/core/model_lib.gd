@@ -162,7 +162,7 @@ static func stall(parent: Node3D) -> void:
 		parent.add_child(m)
 		var k: Node3D = _load("kettle")
 		if k:
-			k.position = Vector3(0, 1.1, 0.05)
+			k.position = Vector3(-0.95, 1.1, -0.15)  # off-centre: never hides Anna
 			parent.add_child(k)
 		return
 	MeshKit.add(parent, MeshKit.box(Vector3(6.4, 1.0, 1.0)), MeshKit.TEAL, Vector3(0, 0.5, 0.2))

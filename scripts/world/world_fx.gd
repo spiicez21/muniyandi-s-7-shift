@@ -5,7 +5,7 @@ extends Node3D
 
 const TREE_POS: Vector3 = Vector3(-6.6, 4.2, -1.9)
 const BULB_POS: Vector3 = Vector3(-1.6, 2.2, 0.6)
-const URN_TOP: Vector3 = Vector3(0, 2.2, -0.05)
+const URN_TOP: Vector3 = Vector3(-0.95, 2.2, -0.15)
 const BIRD_GAP: Vector2 = Vector2(8.0, 16.0)
 ## Clear ground only: behind the stall (between back wall and shops) and the empty
 ## right-hand sidewalk, so the dog never walks through the stall, wall or queue.
