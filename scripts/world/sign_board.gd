@@ -7,6 +7,8 @@ const FONT: FontFile = preload("res://assets/fonts/BalooThambi2.ttf")
 const GRIME: Texture2D = preload("res://assets/models/street_enamel.png")
 const PX_PER_M: float = 256.0
 const STALL_ART: String = "res://assets/signs/muniyandi_board.png"
+const SHOP_ART: Dictionary = {"PROVISION STORE": "provisions", "TAILORS": "haircut", "MEDICALS": "medicals", "TIFFIN CENTRE": "tiffin"}
+const POSTERS: Array = [[-2.6, -3.0], [-1.2, 2.0], [1.3, -2.0], [2.7, 3.5]]  # counter-front x, tilt
 
 ## Boards that match the Blender street/stall models:
 ## [position, size (m), tamil, english, bg, ink, accent, on_cart]
@@ -21,6 +23,11 @@ const BOARDS: Array = [
 
 static func build_all(world: Node3D, cart: Node3D) -> void:
 	for b: Array in BOARDS:
+		var art: String = "res://assets/signs/shop_%s.png" % SHOP_ART.get(b[3], "")
+		if not b[7] and ResourceLoader.exists(art):  # painted tin shop signs
+			var sz: Vector2 = Vector2(b[1].x * 1.1, b[1].x * 1.1 / 3.0)
+			world.add_child(_art_board(art, sz, b[0] + Vector3(0, 0.05, 0.03)))
+			continue
 		if b[7] and ResourceLoader.exists(STALL_ART):  # team-made painted tin board for the stall
 			cart.add_child(_art_board(STALL_ART, Vector2(3.6, 3.6 / 3.044), b[0] + Vector3(0, 0.12, -0.03)))
 			continue
@@ -129,3 +136,14 @@ static func _art_board(path: String, size_m: Vector2, pos: Vector3) -> MeshInsta
 	q.material_override = m
 	q.position = pos
 	return q
+
+
+## Torn film posters pasted on the counter front (cover the baked placeholder posters).
+static func posters(cart: Node3D) -> void:
+	for i: int in POSTERS.size():
+		var path: String = "res://assets/signs/poster_%d.png" % (i + 1)
+		if not ResourceLoader.exists(path):
+			continue
+		var q: MeshInstance3D = _art_board(path, Vector2(0.46, 0.64), Vector3(POSTERS[i][0], 0.5, 0.695))
+		q.rotation_degrees.z = POSTERS[i][1]
+		cart.add_child(q)

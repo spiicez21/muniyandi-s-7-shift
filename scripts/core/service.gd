@@ -74,6 +74,7 @@ func _build_world() -> void:
 	var parts: Dictionary = StageBuilder.build(self)
 	_cart = parts.cart
 	SignBoard.build_all(self, _cart)
+	SignBoard.posters(_cart)
 	add_child(AmbientLife.new())
 	var fx: WorldFx = WorldFx.new()
 	fx.setup(_cart)

@@ -59,3 +59,5 @@ The pedestrian meshes are our own low-poly models, rigidly bound to the Quaterni
 | File | Source |
 |---|---|
 | `assets/signs/muniyandi_board.png` | AI-generated parody artwork supplied by the team (ChatGPT) |
+| `assets/signs/shop_*.png` | AI-generated parody shop signs supplied by the team (ChatGPT) |
+| `assets/signs/poster_*.png` | AI-generated parody film posters supplied by the team (ChatGPT) |
