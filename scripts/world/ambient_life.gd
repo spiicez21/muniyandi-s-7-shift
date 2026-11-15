@@ -11,6 +11,8 @@ const WALKER_GAP: Vector2 = Vector2(3.5, 8.0)
 const HORN_CHANCE: float = 0.25
 const STRIDE: float = 0.5  # leg swing (radians)
 const ARM_SWING: float = 0.4
+const SEAT_HIP_Y: float = 0.6   # bench seat top 0.485 + buttock/thigh thickness
+const SEAT_HIP_Z: float = 1.42  # just in front of the backrest (bench centre z = 1.5)
 const WALK_ANIM_SPEED: float = 1.3  # metres per second the Walk_Loop clip is authored at
 ## Locals who hang around: [position, facing yaw, anim]. Stools and bus stop from the street model.
 const LOCALS: Array = [
@@ -34,7 +36,26 @@ func _ready() -> void:
 		add_child(holder)
 		var p: Node3D = ModelLib.ped(holder, randf() < 0.4, SHIRTS[randi() % SHIRTS.size()], PANTS[randi() % PANTS.size()], l[2])
 		if p:
-			p.scale = Vector3.ONE  # sit offsets assume full scale
+			p.scale = Vector3.ONE
+			if String(l[2]).begins_with("Sitting"):
+				_seat.call_deferred(holder, p, Vector3(l[0].x, SEAT_HIP_Y, SEAT_HIP_Z))
+
+
+## Move a seated character so its pelvis (as posed by the sit clip) lands on the bench seat,
+## whatever the character's size.
+func _seat(holder: Node3D, p: Node3D, target: Vector3) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame  # let the AnimationPlayer pose the skeleton
+	var sk: Skeleton3D = p.find_child("Skeleton3D", true, false)
+	if sk == null:
+		return
+	var b: int = sk.find_bone("pelvis")
+	if b < 0:
+		b = sk.find_bone("Hips")
+	if b < 0:
+		return
+	var hip: Vector3 = (sk.global_transform * sk.get_bone_global_pose(b)).origin
+	holder.global_position += target - hip
 
 
 func _process(delta: float) -> void:
