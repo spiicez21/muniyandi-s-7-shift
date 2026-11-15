@@ -8,7 +8,8 @@ const WAIT: float = 9.0
 func _ready() -> void:
 	get_parent().remove_child.call_deferred(self)
 	get_tree().root.add_child.call_deferred(self)
-	get_tree().change_scene_to_file.call_deferred("res://scenes/service.tscn")
+	var scene: String = OS.get_environment("SHOT_SCENE")
+	get_tree().change_scene_to_file.call_deferred(scene if scene != "" else "res://scenes/service.tscn")
 	await get_tree().create_timer(WAIT).timeout
 	var img: Image = get_viewport().get_texture().get_image()
 	img.save_png("user://screenshot.png")
