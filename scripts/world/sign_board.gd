@@ -22,7 +22,7 @@ const BOARDS: Array = [
 static func build_all(world: Node3D, cart: Node3D) -> void:
 	for b: Array in BOARDS:
 		if b[7] and ResourceLoader.exists(STALL_ART):  # team-made painted tin board for the stall
-			cart.add_child(_art_board(STALL_ART, Vector2(3.45, 1.15), b[0] + Vector3(0, 0.08, 0.02)))
+			cart.add_child(_art_board(STALL_ART, Vector2(3.6, 3.6 / 3.044), b[0] + Vector3(0, 0.12, -0.03)))
 			continue
 		var s: SignBoard = SignBoard.new()
 		s.setup(b[1], b[2], b[3], Color(b[4]), Color(b[5]), Color(b[6]))
