@@ -68,13 +68,13 @@ static func hud_label(parent: Control, text: String, size: int, color: Color) ->
 ## Full-screen background + centered column. Returns the VBox to fill.
 static func screen(parent: Control, bg: Color = MeshKit.TEAL) -> VBoxContainer:
 	parent.theme = theme()
-	parent.set_anchors_preset(Control.PRESET_FULL_RECT)
+	parent.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var rect: ColorRect = ColorRect.new()
 	rect.color = bg
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(rect)
 	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(center)
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(760, 0)

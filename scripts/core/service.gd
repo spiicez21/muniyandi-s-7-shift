@@ -92,7 +92,7 @@ func _add_color_grade() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.layer = 0
 	var rect: ColorRect = ColorRect.new()
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = preload("res://shaders/color_grade.gdshader")
