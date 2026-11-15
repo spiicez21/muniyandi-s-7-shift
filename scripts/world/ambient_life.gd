@@ -11,8 +11,8 @@ const WALKER_GAP: Vector2 = Vector2(3.5, 8.0)
 const HORN_CHANCE: float = 0.25
 const STRIDE: float = 0.5  # leg swing (radians)
 const ARM_SWING: float = 0.4
-const SEAT_HIP_Y: float = 0.6   # bench seat top 0.485 + buttock/thigh thickness
-const SEAT_HIP_Z: float = 1.42  # just in front of the backrest (bench centre z = 1.5)
+const SEAT_HIP_Y: float = 0.7   # bench seat top 0.485 + buttock/thigh thickness
+const SEAT_HIP_Z: float = 1.36  # just in front of the backrest (bench centre z = 1.5)
 const WALK_ANIM_SPEED: float = 1.3  # metres per second the Walk_Loop clip is authored at
 ## Locals who hang around: [position, facing yaw, anim]. Stools and bus stop from the street model.
 const LOCALS: Array = [
@@ -45,7 +45,9 @@ func _ready() -> void:
 ## whatever the character's size.
 func _seat(holder: Node3D, p: Node3D, target: Vector3) -> void:
 	await get_tree().process_frame
-	await get_tree().process_frame  # let the AnimationPlayer pose the skeleton
+	var ap: AnimationPlayer = p.find_child("AnimationPlayer", true, false)
+	if ap:
+		ap.advance(0.0)  # force the sit pose onto the skeleton before measuring
 	var sk: Skeleton3D = p.find_child("Skeleton3D", true, false)
 	if sk == null:
 		return
