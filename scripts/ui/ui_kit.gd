@@ -178,3 +178,41 @@ static func go(node: Node, path: String) -> void:
 	node.get_tree().paused = false
 	Engine.time_scale = 1.0
 	node.get_tree().change_scene_to_file(path)
+
+
+## Kenney progress bar (green fill on a clear track).
+static func progress(parent: Control, max_value: float, fill: String = "progress_green", h: float = 24.0) -> ProgressBar:
+	var b: ProgressBar = ProgressBar.new()
+	b.max_value = max_value
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(0, h)
+	b.add_theme_stylebox_override("background", sprite("progress_transparent", 10, 0))
+	b.add_theme_stylebox_override("fill", sprite(fill, 10, 0))
+	parent.add_child(b)
+	return b
+
+
+## Round badge (Kenney round frame) with a short symbol/word inside.
+static func badge(parent: Control, text: String, color: Color = Color("#B3261E"), size: int = 22) -> PanelContainer:
+	var p: PanelContainer = PanelContainer.new()
+	p.add_theme_stylebox_override("panel", sprite("round_brown", 0, 8))  # no 9-slice: keep it a circle
+	p.custom_minimum_size = Vector2(76, 76)
+	var l: Label = label(p, text, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	parent.add_child(p)
+	return p
+
+
+## A big button whose face is a custom layout (icon + lines). Children ignore the mouse.
+static func card_button(parent: Control, cb: Callable, min_size: Vector2) -> Array:
+	var b: Button = button(parent, "", cb)
+	b.custom_minimum_size = min_size
+	var row: HBoxContainer = HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 14
+	row.offset_right = -14
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(row)
+	return [b, row]
