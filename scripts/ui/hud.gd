@@ -15,6 +15,10 @@ var _status: Label
 var _combo: Label
 var _hearts: HBoxContainer
 var _ring: TimerRing
+var _prompt: Label
+var _anna: Anna
+var _counter: Counter
+var _last_prompt: String = ""
 
 
 func _init() -> void:
@@ -82,6 +86,8 @@ func _build_bottom(column: VBoxContainer) -> void:
 	column.add_child(bar_row)
 	stations = StationBar.new()
 	bar_row.add_child(stations)
+	_prompt = UiKit.hud_label(column, "", 22, Color("#FFE3A3"))  # contextual next step
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var hint: Label = UiKit.hud_label(column, TextBank.UI.controls, 14, Color(1, 1, 1, 0.75))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -105,6 +111,8 @@ func _expand(parent: Control) -> void:
 
 
 func bind(anna: Anna, counter: Counter) -> void:
+	_anna = anna
+	_counter = counter
 	anna.moved.connect(stations.set_station)
 	counter.tray_changed.connect(stations.set_tray)
 	stations.set_station(anna.station)
@@ -134,6 +142,7 @@ func update_status(days: DayManager) -> void:
 	_ring.ratio = days.time_left() / days.duration
 	_ring.seconds = ceili(days.time_left())
 	_sub.text = "Today Rs %d   Debt Rs %d" % [days.stats.earned, GameState.debt_left()]
+	_update_prompt()
 
 
 func _on_money(v: int) -> void:
@@ -156,3 +165,35 @@ func _on_combo(v: int) -> void:
 	_combo.pivot_offset = _combo.size * 0.5
 	if v > 0:
 		Juice.pop_in(_combo, 0.2)
+
+
+## "What next?" line: walks the player through sugar -> snack -> pour for the front order.
+func _update_prompt() -> void:
+	if _counter == null or _anna == null:
+		return
+	var c: Customer = _counter.spawner.front()
+	var msg: String = ""
+	if c == null:
+		stations.set_order(0, false)
+		msg = "Waiting for customers..."
+	else:
+		var o: Order = c.order
+		var auto_sugar: bool = GameState.has_upgrade("stirrer")
+		stations.set_order(0 if auto_sugar else o.sweetness, o.snack != "")
+		var arrow: Callable = func(target: int) -> String:
+			if _anna.station == target:
+				return ""
+			return "◀ A  " if target < _anna.station else "D ▶  "
+		if c.is_kumar():
+			msg = "Suspicious customer... serve a bad cup on purpose, or press E to flag"
+		elif not auto_sugar and _counter.sugar != o.sweetness:
+			msg = arrow.call(Anna.SUGAR) + ("Tap SPACE at Sugar  (%d/%d)" % [_counter.sugar, o.sweetness])
+		elif o.snack != "" and not _counter.snack:
+			msg = arrow.call(Anna.SNACK) + "Tap SPACE at Snacks for %s" % o.snack.capitalize()
+		else:
+			msg = arrow.call(Anna.KETTLE) + "Hold SPACE at the Kettle, release in the GREEN"
+	if msg != _last_prompt:
+		_last_prompt = msg
+		_prompt.text = msg
+		_prompt.pivot_offset = _prompt.size * 0.5
+		Juice.pop_in(_prompt, 0.15)

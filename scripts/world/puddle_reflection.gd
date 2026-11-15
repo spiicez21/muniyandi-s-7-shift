@@ -5,7 +5,7 @@ extends SubViewport
 ## screen position, wobbles it with ripples and tints it like muddy monsoon water.
 
 const GROUND_Y: float = 0.05
-const SCALE: float = 0.5  # reflection resolution relative to the screen (cheap, it gets blurred anyway)
+const SCALE: float = 0.75  # reflection resolution relative to the screen (cheap, it gets blurred anyway)
 
 static var texture_ref: ViewportTexture = null
 

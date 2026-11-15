@@ -1,13 +1,19 @@
 class_name StationBar
 extends HBoxContainer
-## Bottom chips for Sugar / Kettle / Snacks. Highlights where Anna stands and
-## shows what's on the tray, replacing the old floating 3D labels.
+## Bottom chips for Sugar / Kettle / Snacks. The active chip is highlighted; chips show
+## progress toward the front customer's order (sugar 1/2, snack needed / done) and glow
+## green when that step is complete, so the player always sees what is left to do.
+
+const DONE: Color = Color("#5BC45B")
+const TODO: Color = Color("#FFB37A")
 
 var _chips: Array[PanelContainer] = []
 var _labels: Array[Label] = []
 var _station: int = Anna.KETTLE
 var _sugar: int = 0
 var _snack: bool = false
+var _need_sugar: int = 0
+var _need_snack: bool = false
 
 
 func _init() -> void:
@@ -15,7 +21,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i: int in TextBank.STATIONS.size():
 		var chip: PanelContainer = PanelContainer.new()
-		chip.custom_minimum_size = Vector2(150, 0)
+		chip.custom_minimum_size = Vector2(170, 0)
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(chip)
 		var l: Label = UiKit.hud_label(chip, "", 20, MeshKit.CREAM)
@@ -39,10 +45,32 @@ func set_tray(sugar: int, snack: bool) -> void:
 	_refresh()
 
 
+## Called by the HUD when the front customer changes (0 / false = no order).
+func set_order(need_sugar: int, need_snack: bool) -> void:
+	if need_sugar == _need_sugar and need_snack == _need_snack:
+		return
+	_need_sugar = need_sugar
+	_need_snack = need_snack
+	_refresh()
+
+
 func _refresh() -> void:
-	var extra: Array[String] = ["  x%d" % _sugar if _sugar > 0 else "", "", "  +" if _snack else ""]
+	var text: Array[String] = TextBank.STATIONS.duplicate()
+	var state: Array[int] = [0, 0, 0]  # 0 neutral, 1 to-do, 2 done
+	if _need_sugar > 0:
+		text[0] += "  %d/%d" % [_sugar, _need_sugar]
+		state[0] = 2 if _sugar == _need_sugar else 1
+	if _need_snack:
+		text[2] += "  ✓" if _snack else "  needed"
+		state[2] = 2 if _snack else 1
 	for i: int in _chips.size():
 		var here: bool = i == _station
-		_chips[i].add_theme_stylebox_override("panel", UiKit.hud_box(MeshKit.MUSTARD if here else Color(0, 0, 0, 0)))
-		_labels[i].text = TextBank.STATIONS[i] + extra[i]
-		_labels[i].add_theme_color_override("font_color", MeshKit.DARK if here else MeshKit.CREAM)
+		var bg: Color = MeshKit.MUSTARD if here else Color(0, 0, 0, 0)
+		var sb: StyleBoxFlat = UiKit.hud_box(bg)
+		if state[i] > 0:
+			sb.border_color = DONE if state[i] == 2 else TODO
+			sb.set_border_width_all(3)
+		_chips[i].add_theme_stylebox_override("panel", sb)
+		_labels[i].text = text[i]
+		var fg: Color = MeshKit.DARK if here else (DONE if state[i] == 2 else (TODO if state[i] == 1 else MeshKit.CREAM))
+		_labels[i].add_theme_color_override("font_color", fg)
