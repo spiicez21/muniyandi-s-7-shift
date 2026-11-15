@@ -58,19 +58,19 @@ func _build_world() -> void:
 	_env.background_mode = Environment.BG_COLOR
 	_env.background_color = Color("#BFE3F2")
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(0.85, 0.78, 0.72)
-	_env.ambient_light_energy = 0.35
-	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_env.ambient_light_color = Color(0.82, 0.88, 0.95)  # cool sky fill
+	_env.ambient_light_energy = 0.55
+	_env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = _env
 	add_child(we)
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	# Warm, low sun for long diorama shadows.
 	sun.rotation_degrees = Vector3(-42, -40, 0)
-	sun.light_color = Color(1.0, 0.88, 0.72)
+	sun.light_color = Color(1.0, 0.96, 0.9)  # clean daylight, just a touch warm
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 30.0
-	sun.light_energy = 1.0
+	sun.light_energy = 1.1
 	add_child(sun)
 	camera = Camera3D.new()
 	camera.fov = 50.0
