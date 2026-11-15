@@ -10,8 +10,8 @@
 
 | File | Title | Author | Source |
 |---|---|---|---|
-| `assets/audio/music_day.mp3` | Happy Adventure (Loop) | TinyWorlds | https://opengameart.org/content/happy-adventure-loop |
-| `assets/audio/music_menu.ogg` | Flowerbed Fields (Loop) | Zane Little Music | https://opengameart.org/content/flowerbed-fields-loop |
+| `assets/audio/music_day.mp3` | Electronic Indian Tabla Tune | obscure music | https://opengameart.org/content/electronic-indian-tabla-tune |
+| `assets/audio/music_menu.ogg` | Electric Piano with Sitar Style 1 | tozan | https://opengameart.org/content/electric-piano-with-sitar-style-1 |
 | `assets/audio/traffic.ogg` | High traffic road sounds | ignasd | https://opengameart.org/content/high-traffic-road-sounds |
 | `assets/audio/birds.ogg` | Ambient Bird Sounds | isaiah658 | https://opengameart.org/content/ambient-bird-sounds |
 | `assets/audio/crowd.ogg` | Crowd Shouting/Speaking Ambience | starninjas | https://opengameart.org/content/crowd-shoutingspeaking-ambience |

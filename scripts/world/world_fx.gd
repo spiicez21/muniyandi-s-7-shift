@@ -22,9 +22,20 @@ func setup(p_cart: Node3D) -> void:
 	cart = p_cart
 
 
+## Banyan canopy blobs from the street model (Blender centre/radius -> Godot space).
+const CANOPY: Array = [
+	[Vector3(-6.6, 4.3, -1.9), 1.7], [Vector3(-8.2, 3.8, -2.3), 1.3], [Vector3(-5.0, 3.9, -1.7), 1.35],
+	[Vector3(-6.2, 3.6, -0.9), 1.1], [Vector3(-7.4, 3.7, -2.9), 1.2], [Vector3(-5.7, 4.6, -2.8), 1.1],
+	[Vector3(-7.8, 4.4, -1.1), 1.0],
+]
+const LEAVES: int = 1800
+const LEAF_SHADER: Shader = preload("res://shaders/leaf_cards.gdshader")
+
+
 func _ready() -> void:
 	_steam()
 	_leaves()
+	_canopy_leaves()
 	_bulb_light()
 	_dog()
 	for i: int in 3:
@@ -168,3 +179,38 @@ func _birds() -> void:
 	var tw: Tween = flock.create_tween()
 	tw.tween_property(flock, "position:x", 22.0, 9.0)
 	tw.tween_callback(flock.queue_free)
+
+
+## Thousands of swaying leaf cards scattered over the canopy blobs (one MultiMesh draw call).
+func _canopy_leaves() -> void:
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(0.22, 0.32)
+	quad.center_offset = Vector3(0, 0.16, 0)
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = quad
+	mm.instance_count = LEAVES
+	var total_area: float = 0.0
+	for c: Array in CANOPY:
+		total_area += c[1] * c[1]
+	var i: int = 0
+	for c: Array in CANOPY:
+		var n: int = int(LEAVES * c[1] * c[1] / total_area)
+		for k: int in n:
+			if i >= LEAVES:
+				break
+			var dir: Vector3 = Vector3(randf_range(-1, 1), randf_range(-0.6, 1), randf_range(-1, 1)).normalized()
+			var pos: Vector3 = c[0] + Vector3(dir.x, dir.y * 0.72, dir.z) * c[1] * randf_range(0.92, 1.08)
+			var basis: Basis = Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.95 else Vector3.FORWARD)
+			basis = basis.rotated(dir, randf() * TAU).scaled(Vector3.ONE * randf_range(0.7, 1.3))
+			mm.set_instance_transform(i, Transform3D(basis, pos))
+			mm.set_instance_custom_data(i, Color(randf(), 0, 0, 0))
+			i += 1
+	mm.visible_instance_count = i
+	var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = LEAF_SHADER
+	mi.material_override = mat
+	add_child(mi)

@@ -5,7 +5,7 @@ extends Node
 const RATE: int = 22050
 const BPM: float = 120.0
 const LAYER_DB_ON: float = -16.0
-const TRACK_DB: float = -8.0
+const TRACK_DB: float = -14.0  # music sits under the street ambience
 const AMBIENCE_DB: Dictionary = {"traffic": -18.0, "birds": -16.0, "crowd": -26.0, "boiling": -22.0}
 ## Recorded CC0 sounds that replace the synthesized placeholders when present.
 const FILE_SFX: Dictionary = {
