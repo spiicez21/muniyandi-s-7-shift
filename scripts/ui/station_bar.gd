@@ -24,7 +24,8 @@ func _init() -> void:
 		chip.custom_minimum_size = Vector2(170, 0)
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(chip)
-		var l: Label = UiKit.hud_label(chip, "", 20, MeshKit.CREAM)
+		var l: Label = UiKit.hud_label(chip, "", 22, MeshKit.DARK)
+		l.add_theme_constant_override("outline_size", 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_chips.append(chip)
 		_labels.append(l)
@@ -65,12 +66,9 @@ func _refresh() -> void:
 		state[2] = 2 if _snack else 1
 	for i: int in _chips.size():
 		var here: bool = i == _station
-		var bg: Color = MeshKit.MUSTARD if here else Color(0, 0, 0, 0)
-		var sb: StyleBoxFlat = UiKit.hud_box(bg)
-		if state[i] > 0:
-			sb.border_color = DONE if state[i] == 2 else TODO
-			sb.set_border_width_all(3)
+		var tint: Color = Color.WHITE if state[i] == 0 else (Color(0.75, 1.15, 0.75) if state[i] == 2 else Color(1.15, 0.95, 0.75))
+		var sb: StyleBoxTexture = UiKit.sprite("button_red" if here else "button_brown", 14, 10, tint)
 		_chips[i].add_theme_stylebox_override("panel", sb)
 		_labels[i].text = text[i]
-		var fg: Color = MeshKit.DARK if here else (DONE if state[i] == 2 else (TODO if state[i] == 1 else MeshKit.CREAM))
+		var fg: Color = Color.WHITE if here else MeshKit.DARK
 		_labels[i].add_theme_color_override("font_color", fg)

@@ -17,6 +17,9 @@ var _env: Environment
 var _atmos: Atmosphere
 var _cart: Node3D
 var _ending: bool = false
+var _tutorial: bool = false
+var _tutorial_done: int = 0
+const TUTORIAL_SERVES: int = 3
 
 
 func _ready() -> void:
@@ -38,6 +41,12 @@ func _ready() -> void:
 	add_child(counter)
 	counter.wire(self, anna, hud.meter, spawner, days)
 	hud.bind(anna, counter)
+	_tutorial = GameState.day == 1 and not GameState.endless_mode and not SaveData.data.get("tutorial_done", false)
+	if _tutorial:
+		spawner.max_queue = 1
+		spawner.no_kumar = true
+		hud.set_tutorial(1, TUTORIAL_SERVES)
+		counter.serve_resolved.connect(_on_tutorial_serve)
 	add_child(PauseMenu.new())
 	if OS.is_debug_build():
 		add_child(DebugPanel.new())
@@ -95,9 +104,9 @@ func _process(delta: float) -> void:
 	var paused: bool = false
 	for m: ShiftMutator in days.mutators:
 		paused = paused or m.patience_paused()
-	spawner.set_paused(paused)
+	spawner.set_paused(paused or _tutorial)  # tutorial: no patience pressure
 	spawner.running = days.running and days.elapsed < days.duration
-	days.tick(delta, spawner.queue.is_empty())
+	days.tick(0.0 if _tutorial else delta, spawner.queue.is_empty())  # tutorial: day clock waits
 	hud.update_status(days)
 	if Input.is_action_just_pressed("shift_left"):
 		days.route_shift("left")
@@ -302,3 +311,22 @@ func scare_queue() -> void:
 
 func spawn_special(ctype: String) -> void:
 	spawner.spawn(ctype)
+
+
+## Day 1 guided tutorial: one calm customer at a time, no timers, until 3 good serves.
+func _on_tutorial_serve(zone: String) -> void:
+	if not _tutorial:
+		return
+	if zone != "red":
+		_tutorial_done += 1
+	if _tutorial_done >= TUTORIAL_SERVES:
+		_tutorial = false
+		spawner.max_queue = Balance.QUEUE_MAX
+		spawner.no_kumar = false
+		SaveData.data.tutorial_done = true
+		SaveData.save()
+		hud.set_tutorial(0, 0)
+		say("Tutorial done! The real rush begins...", MeshKit.MUSTARD)
+		Juice.feedback(anna.global_position + Vector3.UP * 2.0, "large")
+	else:
+		hud.set_tutorial(_tutorial_done + 1, TUTORIAL_SERVES)

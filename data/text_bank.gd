@@ -124,7 +124,7 @@ const CREDITS: Array[String] = [
 	"Built with Godot 4", "Code written with AI assistance (Claude Code)",
 	"Models and textures: made in Blender", "Music and ambience (CC0, OpenGameArt):",
 	"obscure music, tozan, TinyWorlds, ignasd, isaiah658, starninjas,", "haeldb, AntumDeluge", "",
-	"Pedestrian rig, animations and banyan tree: Quaternius (CC0, itch.io)", "Font: Baloo Thambi 2 by Ek Type (OFL)", "",
+	"Pedestrian rig, animations and banyan tree: Quaternius (CC0, itch.io)", "UI sprites: Kenney (CC0)", "Font: Baloo Thambi 2 by Ek Type (OFL)", "",
 	"Thanks for playing! Kettle-ku oru salute.",
 ]
 

@@ -14,6 +14,8 @@ var day: int = 1
 var running: bool = false
 var mutators: Array[ShiftMutator] = []
 var queue: Array[Customer] = []
+var max_queue: int = Balance.QUEUE_MAX
+var no_kumar: bool = false
 var _timer: float = 1.0
 var _kumar_cooldown: float = 0.0
 var _friends_left: int = 0
@@ -55,14 +57,14 @@ func _interval() -> float:
 
 
 func _spawn_random() -> void:
-	if queue.size() >= Balance.QUEUE_MAX:
+	if queue.size() >= max_queue:
 		return
 	for m: ShiftMutator in mutators:
 		var forced: String = m.spawn_override()
 		if forced != "":
 			spawn(forced)
 			return
-	if _kumar_cooldown <= 0.0 and _active_kumars() < _max_kumars() and randf() < Balance.kumar_chance(day):
+	if not no_kumar and _kumar_cooldown <= 0.0 and _active_kumars() < _max_kumars() and randf() < Balance.kumar_chance(day):
 		spawn("kumar")
 		return
 	spawn(_weighted_type())

@@ -19,6 +19,11 @@ var _prompt: Label
 var _anna: Anna
 var _counter: Counter
 var _last_prompt: String = ""
+var _tutorial_step: int = 0
+var _tutorial_total: int = 0
+var _tut_card: PanelContainer
+var _tut_title: Label
+var _tut_text: Label
 
 
 func _init() -> void:
@@ -192,8 +197,37 @@ func _update_prompt() -> void:
 			msg = arrow.call(Anna.SNACK) + "Tap SPACE at Snacks for %s" % o.snack.capitalize()
 		else:
 			msg = arrow.call(Anna.KETTLE) + "Hold SPACE at the Kettle, release in the GREEN"
+	if _tutorial_step > 0 and _tut_text:
+		_tut_text.text = msg
 	if msg != _last_prompt:
 		_last_prompt = msg
 		_prompt.text = msg
 		_prompt.pivot_offset = _prompt.size * 0.5
 		Juice.pop_in(_prompt, 0.15)
+
+
+## Tutorial mode: the step prompt becomes a big parchment card in the middle of the screen.
+func set_tutorial(step: int, total: int) -> void:
+	_tutorial_step = step
+	_tutorial_total = total
+	if _tut_card == null:
+		_tut_card = PanelContainer.new()
+		_tut_card.add_theme_stylebox_override("panel", UiKit.sprite("panel_brown", 22, 22))
+		_tut_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tut_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		_tut_card.offset_left = -380
+		_tut_card.offset_right = 380
+		_tut_card.offset_top = -330
+		_tut_card.offset_bottom = -210
+		_tut_card.custom_minimum_size = Vector2(760, 0)
+		var v: VBoxContainer = VBoxContainer.new()
+		_tut_card.add_child(v)
+		_tut_title = UiKit.label(v, "", 22, Color("#B3261E"))
+		_tut_text = UiKit.label(v, "", 30, MeshKit.DARK)
+		get_child(0).add_child(_tut_card)
+	_tut_card.visible = step > 0
+	_prompt.visible = step == 0
+	if step > 0:
+		_tut_title.text = "TUTORIAL  -  customer %d of %d   (no timer, take your time)" % [step, total]
+		_tut_card.pivot_offset = _tut_card.size * 0.5
+		Juice.pop_in(_tut_card, 0.3)

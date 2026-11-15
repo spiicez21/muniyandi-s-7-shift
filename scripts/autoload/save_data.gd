@@ -4,7 +4,7 @@ extends Node
 const PATH: String = "user://save.json"
 
 var data: Dictionary = {
-	"high_score": 0, "best_stars": 0, "endings_seen": [], "endless_unlocked": false, "volume": 0.7,
+	"high_score": 0, "best_stars": 0, "endings_seen": [], "endless_unlocked": false, "volume": 0.7, "tutorial_done": false,
 }
 
 

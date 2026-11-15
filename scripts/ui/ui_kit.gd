@@ -10,20 +10,33 @@ static func theme() -> Theme:
 	var t: Theme = Theme.new()
 	t.default_font = preload("res://assets/fonts/BalooThambi2.ttf")
 	t.default_font_size = 26
-	t.set_stylebox("panel", "PanelContainer", box(MeshKit.CREAM))
-	t.set_stylebox("normal", "Button", box(MeshKit.TEAL, 12))
-	t.set_stylebox("hover", "Button", box(MeshKit.TEAL.lightened(0.15), 12))
-	t.set_stylebox("pressed", "Button", box(MeshKit.TEAL.darkened(0.2), 12))
-	t.set_stylebox("focus", "Button", box(MeshKit.MUSTARD, 12))
-	t.set_stylebox("disabled", "Button", box(Color("#9A9A9A"), 12))
-	for s: String in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
-		t.set_color(s, "Button", MeshKit.CREAM)
-	t.set_color("font_focus_color", "Button", MeshKit.DARK)
-	t.set_color("font_hover_pressed_color", "Button", MeshKit.CREAM)
+	# Kenney "UI Pack - Adventure" (CC0) 9-slice sprites: parchment panels, wooden buttons.
+	t.set_stylebox("panel", "PanelContainer", sprite("panel_brown", 22, 26))
+	t.set_stylebox("normal", "Button", sprite("button_brown", 14, 18))
+	t.set_stylebox("hover", "Button", sprite("button_brown", 14, 18, Color(1.08, 1.04, 0.92)))
+	t.set_stylebox("pressed", "Button", sprite("button_brown", 14, 18, Color(0.85, 0.8, 0.72)))
+	t.set_stylebox("focus", "Button", sprite("button_red", 14, 18))
+	t.set_stylebox("disabled", "Button", sprite("button_grey", 14, 18))
+	for s: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		t.set_color(s, "Button", MeshKit.DARK)
+	t.set_color("font_focus_color", "Button", Color.WHITE)
+	t.set_color("font_disabled_color", "Button", Color(0.25, 0.25, 0.28))
 	t.set_color("font_color", "Label", MeshKit.DARK)
 	t.set_font_size("font_size", "Button", 28)
 	_theme = t
 	return t
+
+
+## 9-slice StyleBox from a Kenney sprite in res://assets/ui/kenney.
+static func sprite(name: String, slice: int, pad: int, tint: Color = Color.WHITE) -> StyleBoxTexture:
+	var s: StyleBoxTexture = StyleBoxTexture.new()
+	s.texture = load("res://assets/ui/kenney/%s.png" % name)
+	s.set_texture_margin_all(slice)
+	s.set_content_margin_all(pad)
+	s.content_margin_left = pad + 8
+	s.content_margin_right = pad + 8
+	s.modulate_color = tint
+	return s
 
 
 static func box(color: Color, pad: int = 18) -> StyleBoxFlat:
@@ -70,7 +83,7 @@ static func screen(parent: Control, bg: Color = MeshKit.TEAL) -> VBoxContainer:
 	parent.theme = theme()
 	parent.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var rect: ColorRect = ColorRect.new()
-	rect.color = bg
+	rect.color = bg.darkened(0.55) if bg.a > 0.9 else bg  # deep, rich backdrop behind the parchment card
 	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(rect)
 	var center: CenterContainer = CenterContainer.new()
