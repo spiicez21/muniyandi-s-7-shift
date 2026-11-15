@@ -82,9 +82,12 @@ static func hud_label(parent: Control, text: String, size: int, color: Color) ->
 static func screen(parent: Control, bg: Color = MeshKit.TEAL) -> VBoxContainer:
 	parent.theme = theme()
 	parent.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if bg.a > 0.9:  # full screens: live cinematic street behind the card, tinted with the screen's mood
+		parent.add_child(Backdrop.new())
 	var rect: ColorRect = ColorRect.new()
-	rect.color = bg.darkened(0.55) if bg.a > 0.9 else bg  # deep, rich backdrop behind the parchment card
+	rect.color = Color(bg.darkened(0.4), 0.28) if bg.a > 0.9 else bg
 	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(rect)
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -93,13 +96,59 @@ static func screen(parent: Control, bg: Color = MeshKit.TEAL) -> VBoxContainer:
 	panel.custom_minimum_size = Vector2(760, 0)
 	center.add_child(panel)
 	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
+	v.add_theme_constant_override("separation", 8)
 	panel.add_child(v)
 	panel.pivot_offset = Vector2(380, 200)
 	panel.ready.connect(func() -> void:
 		panel.pivot_offset = panel.size * 0.5
-		Juice.pop_in(panel, 0.4))
+		Juice.pop_in(panel, 0.4)
+		stagger(v, 0.25))
 	return v
+
+
+## Lines of a card fade + slide in one after another (cinematic reveal).
+static func stagger(box: Control, delay: float = 0.0, step: float = 0.09) -> void:
+	var i: int = 0
+	for c: Node in box.get_children():
+		if not c is Control:
+			continue
+		var ctl: Control = c
+		ctl.modulate.a = 0.0
+		var tw: Tween = ctl.create_tween()
+		tw.tween_interval(delay + i * step)
+		tw.tween_property(ctl, "modulate:a", 1.0, 0.25)
+		i += 1
+
+
+## Hanging red banner (Kenney sprite) with a big title on it.
+static func banner(parent: Control, text: String, size: int = 44) -> Control:
+	var p: PanelContainer = PanelContainer.new()
+	p.add_theme_stylebox_override("panel", sprite("banner_hanging", 40, 18))
+	(p.get_theme_stylebox("panel") as StyleBoxTexture).texture_margin_top = 30
+	(p.get_theme_stylebox("panel") as StyleBoxTexture).content_margin_top = 34
+	(p.get_theme_stylebox("panel") as StyleBoxTexture).content_margin_bottom = 26
+	var l: Label = label(p, text, size, Color.WHITE)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	p.custom_minimum_size = Vector2(maxf(320.0, text.length() * size * 0.62), 0)
+	l.add_theme_color_override("font_outline_color", Color("#7A1E1A"))
+	l.add_theme_constant_override("outline_size", 8)
+	parent.add_child(p)
+	return p
+
+
+## Keyboard key cap + caption, e.g. key_hint(row, "SPACE", "hold to pour").
+static func key_hint(parent: Control, key: String, caption: String) -> Control:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var k: PanelContainer = PanelContainer.new()
+	k.add_theme_stylebox_override("panel", sprite("button_brown", 14, 6))
+	var kl: Label = label(k, key, 20, MeshKit.DARK)
+	kl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(k)
+	var cl: Label = label(row, caption, 20, MeshKit.DARK)
+	cl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	parent.add_child(row)
+	return row
 
 
 static func label(parent: Control, text: String, size: int = 26, color: Color = MeshKit.DARK) -> Label:
@@ -108,7 +157,7 @@ static func label(parent: Control, text: String, size: int = 26, color: Color = 
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF if parent is HBoxContainer else TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(l)
 	return l
 
