@@ -54,3 +54,8 @@ The pedestrian meshes are our own low-poly models, rigidly bound to the Quaterni
 | Files | Pack | Author | Source |
 |---|---|---|---|
 | `assets/ui/kenney/*.png` | UI Pack - Adventure | Kenney (CC0) | https://kenney.nl/assets/ui-pack-adventure |
+
+## Signs
+| File | Source |
+|---|---|
+| `assets/signs/muniyandi_board.png` | AI-generated parody artwork supplied by the team (ChatGPT) |

@@ -6,6 +6,7 @@ extends Node3D
 const FONT: FontFile = preload("res://assets/fonts/BalooThambi2.ttf")
 const GRIME: Texture2D = preload("res://assets/models/street_enamel.png")
 const PX_PER_M: float = 256.0
+const STALL_ART: String = "res://assets/signs/muniyandi_board.png"
 
 ## Boards that match the Blender street/stall models:
 ## [position, size (m), tamil, english, bg, ink, accent, on_cart]
@@ -20,6 +21,9 @@ const BOARDS: Array = [
 
 static func build_all(world: Node3D, cart: Node3D) -> void:
 	for b: Array in BOARDS:
+		if b[7] and ResourceLoader.exists(STALL_ART):  # team-made painted tin board for the stall
+			cart.add_child(_art_board(STALL_ART, Vector2(3.45, 1.15), b[0] + Vector3(0, 0.08, 0.02)))
+			continue
 		var s: SignBoard = SignBoard.new()
 		s.setup(b[1], b[2], b[3], Color(b[4]), Color(b[5]), Color(b[6]))
 		s.position = b[0]
@@ -108,3 +112,20 @@ func _text(parent: Control, s: String, size: int, color: Color) -> void:
 	l.add_theme_constant_override("shadow_offset_x", 3)
 	l.add_theme_constant_override("shadow_offset_y", 3)
 	parent.add_child(l)
+
+
+## A painted image board (alpha-cut edges so the rusty silhouette shows).
+static func _art_board(path: String, size_m: Vector2, pos: Vector3) -> MeshInstance3D:
+	var q: MeshInstance3D = MeshInstance3D.new()
+	var mesh: QuadMesh = QuadMesh.new()
+	mesh.size = size_m
+	q.mesh = mesh
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_texture = load(path)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.roughness = 0.75
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	q.material_override = m
+	q.position = pos
+	return q
