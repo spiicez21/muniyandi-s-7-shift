@@ -43,6 +43,6 @@ func _refresh() -> void:
 	var extra: Array[String] = ["  x%d" % _sugar if _sugar > 0 else "", "", "  +" if _snack else ""]
 	for i: int in _chips.size():
 		var here: bool = i == _station
-		_chips[i].add_theme_stylebox_override("panel", UiKit.hud_box(MeshKit.MUSTARD if here else Color(0.23, 0.16, 0.12, 0.78)))
+		_chips[i].add_theme_stylebox_override("panel", UiKit.hud_box(MeshKit.MUSTARD if here else Color(0, 0, 0, 0)))
 		_labels[i].text = TextBank.STATIONS[i] + extra[i]
 		_labels[i].add_theme_color_override("font_color", MeshKit.DARK if here else MeshKit.CREAM)

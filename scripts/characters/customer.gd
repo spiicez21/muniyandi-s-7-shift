@@ -26,6 +26,7 @@ var body: Node3D
 var _bubble: Label3D
 var _bar: MeshInstance3D
 var _bar_bg: MeshInstance3D
+var _ring_mat: ShaderMaterial
 
 
 func setup(ctype: String, o: Order, patience_seconds: float) -> void:
@@ -38,8 +39,17 @@ func setup(ctype: String, o: Order, patience_seconds: float) -> void:
 func _ready() -> void:
 	_build_body()
 	_bubble = MeshKit.label(self, "", Vector3(0, 2.3, 0), 30)
-	_bar_bg = MeshKit.add(self, MeshKit.box(Vector3(0.8, 0.08, 0.02)), MeshKit.DARK, Vector3(0, 2.05, 0))
-	_bar = MeshKit.add(self, MeshKit.box(Vector3(0.76, 0.05, 0.03)), MeshKit.GREEN_OK, Vector3(0, 2.05, 0.01))
+	_bar_bg = MeshInstance3D.new()  # unused (kept for leave())
+	add_child(_bar_bg)
+	_bar = MeshInstance3D.new()      # radial patience ring (billboard)
+	var q: QuadMesh = QuadMesh.new()
+	q.size = Vector2(0.34, 0.34)
+	_bar.mesh = q
+	_ring_mat = ShaderMaterial.new()
+	_ring_mat.shader = preload("res://shaders/patience_ring.gdshader")
+	_bar.material_override = _ring_mat
+	_bar.position = Vector3(0, 2.68, 0)
+	add_child(_bar)
 	refresh_bubble()
 	Juice.pop_in(self)
 	Audio.play_sfx("pop")
@@ -105,7 +115,7 @@ func prop_parent(y: float, holder: Node3D = null) -> Node3D:
 	if _head_root == null:
 		var h: float = cast.scale.y
 		_head_root = Node3D.new()
-		_head_root.position = Vector3(0, HEAD_Y * h, 0.03)
+		_head_root.position = Vector3(0, _cast_top() - 0.13, 0.03)
 		_head_root.scale = Vector3.ONE * HEAD_SCALE
 		body.add_child(_head_root)
 		_body_root = Node3D.new()
@@ -164,9 +174,7 @@ func _process(delta: float) -> void:
 
 func _update_bar() -> void:
 	var r: float = clampf(patience / patience_max, 0.0, 1.0)
-	_bar.scale.x = maxf(r, 0.01)
-	_bar.position.x = -0.38 * (1.0 - r)
-	_bar.material_override = MeshKit.mat(MeshKit.GREEN_OK if r > 0.5 else (MeshKit.MUSTARD if r > 0.25 else MeshKit.CHILLI))
+	_ring_mat.set_shader_parameter("progress", r)
 
 
 func hop_to(pos: Vector3) -> void:
@@ -239,3 +247,13 @@ func leave(happy: bool) -> void:
 	else:
 		tw.tween_property(self, "position:x", position.x + 9.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(queue_free)
+
+
+## Top of the animated cast model (world-independent, in body space) for placing head props.
+func _cast_top() -> float:
+	var top: float = 0.0
+	for mi: Node in cast.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		var box: AABB = m.get_aabb()
+		top = maxf(top, (box.position.y + box.size.y) * cast.scale.y)
+	return top if top > 0.5 else HEAD_Y * cast.scale.y

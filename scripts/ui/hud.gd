@@ -13,7 +13,7 @@ var _sub: Label
 var _day: Label
 var _status: Label
 var _combo: Label
-var _hearts: Label
+var _hearts: HBoxContainer
 var _ring: TimerRing
 
 
@@ -62,7 +62,11 @@ func _build_top(column: VBoxContainer) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	right.add_child(row)
-	_hearts = UiKit.hud_label(row, "", 28, Color("#FF6B5A"))
+	_hearts = HBoxContainer.new()
+	_hearts.add_theme_constant_override("separation", 4)
+	row.add_child(_hearts)
+	for i: int in Balance.START_HEARTS:
+		_hearts.add_child(HeartIcon.new())
 	_ring = TimerRing.new()
 	row.add_child(_ring)
 
@@ -84,7 +88,7 @@ func _build_bottom(column: VBoxContainer) -> void:
 
 func _panel(parent: Control) -> VBoxContainer:
 	var p: PanelContainer = PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiKit.hud_box())
+	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())  # no boxes: text has outlines
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(p)
 	var v: VBoxContainer = VBoxContainer.new()
@@ -137,9 +141,13 @@ func _on_money(v: int) -> void:
 
 
 func _on_hearts(v: int) -> void:
-	_hearts.text = "<3 ".repeat(maxi(v, 0)) + "x ".repeat(maxi(Balance.START_HEARTS - v, 0))
-	_hearts.pivot_offset = _hearts.size * 0.5
-	Juice.pop_in(_hearts, 0.3)
+	for i: int in _hearts.get_child_count():
+		var h: HeartIcon = _hearts.get_child(i)
+		var was: bool = h.full
+		h.full = i < v
+		if was != h.full:
+			h.pivot_offset = h.size * 0.5
+			Juice.pop_in(h, 0.3)
 
 
 func _on_combo(v: int) -> void:
