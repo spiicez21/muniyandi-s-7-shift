@@ -49,7 +49,9 @@ func hit_stop(time: float = 0.05) -> void:
 func pop_in(node: Node, duration: float = 0.35) -> void:
 	if not is_instance_valid(node):
 		return
-	var target: Variant = node.get("scale")
+	if not node.has_meta("base_scale"):
+		node.set_meta("base_scale", node.get("scale"))
+	var target: Variant = node.get_meta("base_scale")
 	if target == null:
 		return
 	node.set("scale", target * 0.01)
@@ -148,3 +150,82 @@ func feedback(pos: Vector3, tier: String) -> void:
 			shake_camera(Balance.SHAKE_MILESTONE, Balance.SHAKE_MILESTONE_TIME)
 			hit_stop(Balance.HIT_STOP)
 			float_text(pos + Vector3.UP * 0.6, "*", MeshKit.MUSTARD, 96)
+
+
+## Dopamine burst for a good serve: confetti + gold sparkles + a warm screen flash.
+## power 1 = good, 2 = perfect / combo milestone.
+func celebrate(pos: Vector3, power: int = 1) -> void:
+	var scene: Node = get_tree().current_scene
+	if scene == null or not scene is Node3D:
+		return
+	var colors: Array[Color] = [MeshKit.MUSTARD, MeshKit.CHILLI, MeshKit.TEAL, Color("#E76F8B"), MeshKit.CREAM]
+	var conf: CPUParticles3D = CPUParticles3D.new()
+	conf.mesh = MeshKit.box(Vector3(0.06, 0.006, 0.035))
+	var cm: StandardMaterial3D = StandardMaterial3D.new()
+	cm.vertex_color_use_as_albedo = true
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	conf.mesh.surface_set_material(0, cm)
+	conf.amount = 26 * power
+	conf.lifetime = 1.4
+	conf.one_shot = true
+	conf.explosiveness = 0.95
+	conf.direction = Vector3.UP
+	conf.spread = 55.0
+	conf.initial_velocity_min = 2.5
+	conf.initial_velocity_max = 4.5 + power
+	conf.gravity = Vector3(0, -6.0, 0)
+	conf.angular_velocity_min = -540.0
+	conf.angular_velocity_max = 540.0
+	conf.particle_flag_rotate_y = true
+	var grad: Gradient = Gradient.new()
+	grad.colors = PackedColorArray(colors)
+	grad.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
+	conf.color_initial_ramp = grad
+	scene.add_child(conf)
+	conf.global_position = pos
+	conf.emitting = true
+	# gold sparkles that bloom (emission above the glow threshold)
+	var sp: CPUParticles3D = CPUParticles3D.new()
+	sp.mesh = MeshKit.sphere(0.03)
+	var sm: StandardMaterial3D = StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.albedo_color = Color(1.0, 0.85, 0.4)
+	sm.emission_enabled = true
+	sm.emission = Color(1.0, 0.8, 0.35)
+	sm.emission_energy_multiplier = 6.0
+	sp.mesh.surface_set_material(0, sm)
+	sp.amount = 14 * power
+	sp.lifetime = 0.8
+	sp.one_shot = true
+	sp.explosiveness = 1.0
+	sp.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	sp.emission_sphere_radius = 0.3
+	sp.direction = Vector3.UP
+	sp.spread = 180.0
+	sp.initial_velocity_min = 1.0
+	sp.initial_velocity_max = 2.2
+	sp.gravity = Vector3(0, 0.5, 0)
+	sp.scale_amount_min = 0.6
+	sp.scale_amount_max = 1.4
+	scene.add_child(sp)
+	sp.global_position = pos
+	sp.emitting = true
+	get_tree().create_timer(2.0).timeout.connect(func() -> void:
+		conf.queue_free()
+		sp.queue_free())
+	if power >= 2:
+		_flash(Color(1.0, 0.85, 0.5, 0.22))
+
+
+func _flash(c: Color) -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 5
+	var r: ColorRect = ColorRect.new()
+	r.color = c
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(r)
+	get_tree().root.add_child(layer)
+	var tw: Tween = r.create_tween()
+	tw.tween_property(r, "color:a", 0.0, 0.35)
+	tw.tween_callback(layer.queue_free)

@@ -55,7 +55,7 @@ const KUMAR_CHANCE_PER_DAY: float = 0.03
 const QUEUE_MAX: int = 5
 const SNACK_FROM_DAY: int = 2
 const SNACK_CHANCE: float = 0.4
-const DAY_TARGETS: Array[int] = [600, 700, 800, 900, 1000, 1100, 1300]
+const DAY_TARGETS: Array[int] = [450, 700, 800, 900, 1000, 1050, 1300]  # Day 1 eased after bot playtest
 
 # Customer type weights: [type, weight, from_day]
 const CUSTOMER_TABLE: Array = [
